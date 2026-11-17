@@ -1,5 +1,10 @@
 node_modules/
 .env
+.env.local
+/.runtime/
+/ALL_PROJECT_FILES.txt
+/PROJECT_TECHNICAL_CONTEXT.txt
+/db/seed/users_*.sql
 *.log
 dist/
 coverage/

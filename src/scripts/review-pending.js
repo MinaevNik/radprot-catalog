@@ -5,10 +5,11 @@ try {
   const result = await query(`
     SELECT er.*
     FROM experiment_requests er
-    WHERE NOT EXISTS (
+    WHERE er.status = 'PENDING' AND NOT EXISTS (
       SELECT 1
       FROM ai_reviews ar
       WHERE ar.experiment_request_id = er.id
+        AND ar.submission_revision = er.revision
     )
     ORDER BY er.created_at ASC
   `);

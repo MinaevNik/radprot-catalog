@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import pg from 'pg';
+import { createApp } from '../src/app.js';
+import { migrate } from '../src/migrations.js';
+import { hashPassword } from '../src/security.js';
+
+const testUrl = process.env.RADPROT_TEST_DATABASE_URL;
+
+test('legacy data survives migrations and simultaneous approvals publish once', { skip: !testUrl }, async t => {
+  const target = new URL(testUrl);
+  assert.ok(['localhost', '127.0.0.1'].includes(target.hostname) && target.pathname === '/radprot_workbench',
+    'Integration tests require the isolated local radprot_workbench database');
+  const admin = new pg.Pool({ connectionString: testUrl });
+  const schema = 'test_' + randomBytes(6).toString('hex');
+  await admin.query('CREATE SCHEMA ' + schema);
+  const db = new pg.Pool({ connectionString: testUrl, options: '-c search_path=' + schema });
+  t.after(async () => {
+    await db.end();
+    await admin.query('DROP SCHEMA ' + schema + ' CASCADE');
+    await admin.end();
+  });
+  await db.query(await readFile(new URL('../db/schema.sql', import.meta.url), 'utf8'));
+  await db.query("INSERT INTO substances (name) VALUES ('Старое вещество')");
+  await db.query('INSERT INTO experiments (substance_id) VALUES (1)');
+  await migrate(db);
+  await migrate(db);
+  assert.equal((await db.query('SELECT count(*)::int AS total FROM schema_migrations')).rows[0].total, 2);
+  assert.equal((await db.query('SELECT count(*)::int AS total FROM experiments')).rows[0].total, 1);
+
+  const reviewed = [];
+  const password = 'mock password for integration test';
+  const app = createApp({
+    database: db,
+    moderator: { username: 'test-moderator', passwordHash: await hashPassword(password) },
+    review: submission => reviewed.push(submission.revision),
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const get = (path, cookie) => fetch(base + path, { redirect: 'manual', headers: cookie ? { cookie } : {} });
+  const post = (path, form, cookie, origin = base) => fetch(base + path, {
+    method: 'POST', redirect: 'manual', body: new URLSearchParams(form),
+    headers: cookie ? { origin, cookie } : { origin },
+  });
+
+  assert.equal((await get('/')).status, 200);
+  assert.equal((await get('/admin/submissions')).headers.get('location'), '/admin/login');
+  assert.equal((await post('/admin/submissions/1/approve', {})).status, 401);
+  const login = await post('/admin/login', { username: 'test-moderator', password });
+  assert.equal(login.status, 303);
+  assert.match(login.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/i);
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const page = await get('/admin/submissions', cookie).then(res => res.text());
+  const csrf = page.match(/name="csrf" value="([^"]+)"/)[1];
+  assert.equal((await post('/admin/logout', { csrf }, cookie, 'https://example.org')).status, 403);
+  const submission = {
+    substance_name: 'Вещество А', organism_name: 'Модель А', radiation_type: 'Гамма',
+    reference: 'https://pubmed.ncbi.nlm.nih.gov/123/', fid: '1,25',
+  };
+  assert.equal((await post('/submit', { ...submission, fid: '-1' })).status, 400);
+  assert.equal((await post('/submit', submission)).headers.get('location'), '/submit/thanks');
+  assert.equal((await post('/admin/submissions/1/approve', {}, cookie)).status, 403);
+  assert.equal((await post('/admin/submissions/1/update', { ...submission, csrf, revision: '1' }, cookie)).status, 303);
+  assert.equal((await post('/admin/submissions/1/approve', { csrf, revision: '1' }, cookie)).status, 409);
+  const updatedPage = await get('/admin/submissions', cookie).then(res => res.text());
+  const revision = updatedPage.match(/name="revision" value="([^"]+)"/)[1];
+  assert.equal(revision, '2');
+
+  const approvals = await Promise.all([
+    post('/admin/submissions/1/approve', { csrf, revision }, cookie),
+    post('/admin/submissions/1/approve', { csrf, revision }, cookie),
+  ]);
+  assert.deepEqual(approvals.map(response => response.status).sort(), [303, 409]);
+  assert.equal((await post('/admin/submissions/1/reject', { csrf, revision }, cookie)).status, 409);
+  assert.equal((await post('/admin/submissions/1/update', { ...submission, csrf, revision }, cookie)).status, 409);
+  assert.deepEqual(reviewed, [1, 2]);
+  const requests = await db.query('SELECT status, moderated_by FROM experiment_requests');
+  assert.deepEqual(requests.rows, [{ status: 'APPROVED', moderated_by: 'test-moderator' }]);
+  const published = await db.query('SELECT request_id, fid FROM experiments ORDER BY id');
+  assert.deepEqual(published.rows, [{ request_id: null, fid: null }, { request_id: '1', fid: '1.25' }]);
+  assert.equal((await post('/admin/logout', { csrf }, cookie)).status, 303);
+  assert.equal((await get('/admin/submissions', cookie)).status, 302);
+});

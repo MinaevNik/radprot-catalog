@@ -1,14 +1,13 @@
 services:
   postgres:
     image: postgres:16
-    container_name: radprot-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: radprot
+      POSTGRES_DB: radprot_demo
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      - "127.0.0.1:55432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
 

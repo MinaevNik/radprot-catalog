@@ -8,8 +8,11 @@
     "start": "node src/server.js",
     "db:migrate": "node src/scripts/migrate.js",
     "db:seed": "node src/scripts/seed.js",
-    "db:setup": "node src/scripts/migrate.js && node src/scripts/seed.js",
-    "ai:review": "node src/scripts/review-pending.js"
+    "db:setup": "node src/scripts/migrate.js",
+    "ai:review": "node src/scripts/review-pending.js",
+    "ai:benchmark": "node scripts/model-eval.mjs",
+    "auth:hash": "node src/scripts/hash-password.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "dotenv": "^16.4.7",

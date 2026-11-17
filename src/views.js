@@ -1,3 +1,5 @@
+import { readSubmission, webUrl } from './submissions.js';
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -52,16 +54,11 @@ function listBlock(title, values) {
   `;
 }
 
-function isMissingRequired(value) {
-  const text = String(value || '').trim();
-  return !text || text.startsWith('Не удалось определить');
-}
-
-function canPublish(row) {
-  return !isMissingRequired(row.substance_name)
-    && !isMissingRequired(row.organism_name)
-    && !isMissingRequired(row.radiation_type)
-    && Boolean(String(row.reference || '').trim());
+function sourceLink(value, label) {
+  const url = webUrl(typeof value === 'string' ? value.trim() : '');
+  return url
+    ? `<a href="${escapeHtml(url.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
+    : escapeHtml(value || '—');
 }
 
 export function layout(title, body) {
@@ -140,7 +137,7 @@ export function detailPage(row) {
             <div><dt>Период полувыведения</dt><dd>${numberCell(row.half_life_hours)} ч</dd></div>
             <div><dt>Клиренс/класс</dt><dd>${escapeHtml(row.clearance || '—')}</dd></div>
             <div><dt>Доза протектора</dt><dd>${escapeHtml(row.protector_dose || '—')}</dd></div>
-            <div><dt>Composite score</dt><dd>${numberCell(row.composite_score)}</dd></div>
+            <div><dt>Импортированный индекс</dt><dd>${numberCell(row.composite_score)}</dd></div>
           </dl>
         </div>
         <div>
@@ -148,7 +145,7 @@ export function detailPage(row) {
           <dl class="table">
             <div><dt>Организм/модель</dt><dd>${escapeHtml(row.organism_name || '—')}</dd></div>
             <div><dt>Тип излучения</dt><dd>${escapeHtml(row.radiation_name || '—')}</dd></div>
-            <div><dt>Источник</dt><dd>${row.citation ? `<a href="${escapeHtml(row.citation)}" target="_blank" rel="noreferrer">Открыть источник</a>` : '—'}</dd></div>
+            <div><dt>Источник</dt><dd>${sourceLink(row.citation, 'Открыть источник')}</dd></div>
             <div><dt>Заметки</dt><dd>${escapeHtml(row.notes || '—')}</dd></div>
           </dl>
         </div>
@@ -157,30 +154,30 @@ export function detailPage(row) {
   `);
 }
 
-export function submitPage({ errors = [], values = {} } = {}) {
-  const field = (name) => escapeHtml(values[name] || '');
+export function submitPage({ errors = [], values = {}, aiAvailable = false } = {}) {
+  const field = (name) => escapeHtml(values[name] ?? '');
   return layout('Добавить радиопротектор', `
     <section class="form-wrap">
       <h1>Добавить радиопротектор</h1>
       ${errors.length ? `<div class="alert">${errors.map(escapeHtml).join('<br>')}</div>` : ''}
-      <form class="url-form" method="post" action="/submit/from-url">
+      ${aiAvailable ? `<form class="url-form" method="post" action="/submit/from-url">
         <label>Создать заявку по ссылке
-          <span>Ollama попробует сама извлечь параметры из источника, затем заявка попадет в модерацию.</span>
+          <span>Вставьте HTTPS-ссылку на PubMed, PMC или NCBI. Ollama заполнит черновик для модератора.</span>
           <div>
             <input required name="reference" type="url" value="${field('reference')}" placeholder="https://...">
             <button type="submit">Заполнить автоматически</button>
           </div>
         </label>
-      </form>
+      </form>` : ''}
       <form class="form" method="post" action="/submit">
         <label>Название вещества<input required name="substance_name" value="${field('substance_name')}"></label>
         <label>Организм/модель<input required name="organism_name" value="${field('organism_name')}"></label>
         <label>Тип излучения<input required name="radiation_type" value="${field('radiation_type')}"></label>
         <label>Источник<input required name="reference" type="url" value="${field('reference')}"></label>
         <div class="form-row">
-          <label>FID<input name="fid" type="number" step="0.01" value="${field('fid')}"></label>
-          <label>LD50, мг/кг<input name="ld50_mgkg" type="number" step="0.01" value="${field('ld50_mgkg')}"></label>
-          <label>T1/2, часы<input name="half_life_hours" type="number" step="0.01" value="${field('half_life_hours')}"></label>
+          <label>FID<input name="fid" type="number" step="any" value="${field('fid')}"></label>
+          <label>LD50, мг/кг<input name="ld50_mgkg" type="number" step="any" value="${field('ld50_mgkg')}"></label>
+          <label>T1/2, часы<input name="half_life_hours" type="number" step="any" value="${field('half_life_hours')}"></label>
         </div>
         <label>Клиренс/класс<input name="clearance" value="${field('clearance')}"></label>
         <label>Доза протектора<input name="protector_dose" value="${field('protector_dose')}"></label>
@@ -195,31 +192,49 @@ export function submissionThanksPage() {
   return layout('Заявка принята', `
     <section class="form-wrap">
       <h1>Заявка принята</h1>
-      <p>Запись сохранена в очереди модерации. Если включена Ollama, рядом появится AI-проверка источника.</p>
-      <a class="button-link" href="/admin/submissions">Посмотреть очередь</a>
+      <p>Запись сохранена и ожидает решения модератора.</p>
+      <a class="button-link" href="/">Вернуться в каталог</a>
     </section>
   `);
 }
 
-export function adminPage(rows) {
+export function loginPage({ configured = true, invalid = false } = {}) {
+  return layout('Вход модератора', `
+    <section class="form-wrap">
+      <h1>Вход модератора</h1>
+      ${invalid ? '<p class="alert">Неверное имя пользователя или пароль.</p>' : ''}
+      ${configured ? `<form class="form" method="post" action="/admin/login">
+        <label>Имя пользователя<input name="username" required autocomplete="username"></label>
+        <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
+        <button type="submit">Войти</button>
+      </form>` : '<p>Учётная запись модератора пока не настроена.</p>'}
+    </section>
+  `);
+}
+
+export function adminPage(rows, csrf) {
+  const csrfInput = `<input type="hidden" name="csrf" value="${escapeHtml(csrf)}">`;
   const items = rows.map((row) => {
-    const publishable = canPublish(row);
+    const publishable = readSubmission(row).errors.length === 0;
+    const revisionInput = `<input type="hidden" name="revision" value="${escapeHtml(row.revision)}">`;
     return `
     <article class="review">
       <div>
         <h2>${escapeHtml(row.substance_name)}</h2>
         <p>${escapeHtml(row.organism_name)} · ${escapeHtml(row.radiation_type)} · ${escapeHtml(row.protector_dose || 'доза не указана')}</p>
-        <a href="${escapeHtml(row.reference)}" target="_blank" rel="noreferrer">${escapeHtml(row.reference || 'Источник не указан')}</a>
+        ${sourceLink(row.reference, row.reference || 'Источник не указан')}
         ${row.status === 'PENDING' ? `
           <form class="edit-request" method="post" action="/admin/submissions/${row.id}/update">
+            ${csrfInput}
+            ${revisionInput}
             <label>Вещество<input name="substance_name" value="${escapeHtml(row.substance_name)}"></label>
             <label>Организм/модель<input name="organism_name" value="${escapeHtml(row.organism_name)}"></label>
             <label>Тип излучения<input name="radiation_type" value="${escapeHtml(row.radiation_type)}"></label>
             <label>Источник<input name="reference" type="url" value="${escapeHtml(row.reference)}"></label>
             <div class="edit-grid">
-              <label>FID<input name="fid" type="number" step="0.01" value="${escapeHtml(row.fid || '')}"></label>
-              <label>LD50<input name="ld50_mgkg" type="number" step="0.01" value="${escapeHtml(row.ld50_mgkg || '')}"></label>
-              <label>T1/2<input name="half_life_hours" type="number" step="0.01" value="${escapeHtml(row.half_life_hours || '')}"></label>
+              <label>FID<input name="fid" type="number" step="any" value="${escapeHtml(row.fid ?? '')}"></label>
+              <label>LD50<input name="ld50_mgkg" type="number" step="any" value="${escapeHtml(row.ld50_mgkg ?? '')}"></label>
+              <label>T1/2<input name="half_life_hours" type="number" step="any" value="${escapeHtml(row.half_life_hours ?? '')}"></label>
             </div>
             <label>Клиренс/класс<input name="clearance" value="${escapeHtml(row.clearance || '')}"></label>
             <label>Доза<input name="protector_dose" value="${escapeHtml(row.protector_dose || '')}"></label>
@@ -232,16 +247,20 @@ export function adminPage(rows) {
         <span class="status status-${escapeHtml(String(row.status || '').toLowerCase())}">${escapeHtml(statusLabel(row.status))}</span>
         <strong>${escapeHtml(aiDecisionLabel(row.ai_decision))}</strong>
         ${row.ai_confidence !== null && row.ai_confidence !== undefined ? `<p class="muted">Уверенность: ${escapeHtml(row.ai_confidence)}</p>` : ''}
-        ${row.status === 'PENDING' && !publishable ? `<div class="review-note danger-note"><b>Нельзя опубликовать</b><p>Заполните вещество, организм/модель, тип излучения и источник.</p></div>` : ''}
+        ${row.status === 'PENDING' && !publishable ? `<div class="review-note danger-note"><b>Требуется исправление заявки</b><p>Проверьте поля перед публикацией.</p></div>` : ''}
         ${row.rejection_reason ? `<div class="review-note danger-note"><b>Причина отказа</b><p>${escapeHtml(row.rejection_reason)}</p></div>` : ''}
         ${row.ai_summary ? `<div class="review-note"><b>Комментарий AI</b><p>${escapeHtml(row.ai_summary)}</p></div>` : ''}
         ${listBlock('Ошибки и замечания AI', row.ai_issues)}
         ${listBlock('Подтверждения из источника', row.ai_evidence)}
         ${row.status === 'PENDING' ? `
           <form class="actions" method="post" action="/admin/submissions/${row.id}/approve">
+            ${csrfInput}
+            ${revisionInput}
             <button type="submit" ${publishable ? '' : 'disabled'}>Опубликовать</button>
           </form>
           <form class="actions" method="post" action="/admin/submissions/${row.id}/reject">
+            ${csrfInput}
+            ${revisionInput}
             <input name="reason" placeholder="Причина отказа">
             <button class="danger" type="submit">Отклонить</button>
           </form>
@@ -254,6 +273,7 @@ export function adminPage(rows) {
   return layout('Модерация', `
     <section class="detail">
       <h1>Очередь модерации</h1>
+      <form class="actions" method="post" action="/admin/logout">${csrfInput}<button type="submit">Выйти</button></form>
       <div class="reviews">${items || '<p class="empty">Заявок пока нет.</p>'}</div>
     </section>
   `);

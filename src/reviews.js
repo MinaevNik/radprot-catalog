@@ -6,12 +6,12 @@ export async function createAiReviewForRequest(request) {
 
   try {
     review = await reviewSubmission(request);
-  } catch (error) {
+  } catch {
     review = {
       decision: 'needs_human_review',
-      confidence: 0,
-      summary: `AI-проверка не завершилась: ${error.message}`,
-      issues: [error.message],
+      confidence: null,
+      summary: 'AI-проверка не завершилась. Заявка требует ручной проверки.',
+      issues: [],
       evidence: [],
       raw: null
     };
@@ -19,8 +19,8 @@ export async function createAiReviewForRequest(request) {
 
   await query(`
     INSERT INTO ai_reviews
-      (experiment_request_id, decision, confidence, summary, issues, evidence, model, raw_response)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      (experiment_request_id, decision, confidence, summary, issues, evidence, model, raw_response, submission_revision)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
   `, [
     request.id,
     review.decision,
@@ -28,8 +28,9 @@ export async function createAiReviewForRequest(request) {
     review.summary,
     JSON.stringify(review.issues),
     JSON.stringify(review.evidence),
-    process.env.OLLAMA_MODEL || null,
-    review.raw ? JSON.stringify(review.raw) : null
+    review.model || null,
+    review.raw ? JSON.stringify(review.raw) : null,
+    request.revision
   ]);
 
   return review;
