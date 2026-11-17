@@ -103,36 +103,66 @@ export function createApp({
   }
 
   app.get('/', handle(async (req, res) => {
-    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 250) : '';
+    const value = (key, limit) => typeof req.query[key] === 'string' ? req.query[key].trim().slice(0, limit) : '';
+    const metricColumns = { fid: 'e.fid', ld50: 'e.ld50_mgkg', half_life: 'e.half_life_hours' };
+    const metric = value('metric', 20);
+    const filters = {
+      q: value('q', 250),
+      substance: value('substance', 250),
+      model: value('model', 400),
+      radiation: value('radiation', 250),
+      metric: Object.hasOwn(metricColumns, metric) ? metric : '',
+    };
     const pageSize = 40;
     const requestedPage = typeof req.query.page === 'string' ? Number(req.query.page) : 1;
     const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
       && requestedPage <= Number.MAX_SAFE_INTEGER / pageSize ? requestedPage : 1;
-    const paged = [pageSize + 1, (page - 1) * pageSize];
-    const params = q ? [...paged, '%' + q + '%'] : paged;
-    const where = q ? 'WHERE s.name ILIKE $3 OR o.name ILIKE $3 OR c.citation ILIKE $3 OR rt.radiation_name ILIKE $3' : '';
-    const [rows, stats] = await Promise.all([
+    const params = [];
+    const conditions = [];
+    if (filters.q) {
+      const p = '$' + params.push('%' + filters.q + '%');
+      conditions.push(`(s.name ILIKE ${p} OR o.name ILIKE ${p} OR c.citation ILIKE ${p} OR rt.radiation_name ILIKE ${p})`);
+    }
+    if (filters.substance) conditions.push('s.name ILIKE $' + params.push('%' + filters.substance + '%'));
+    if (filters.model) conditions.push('btrim(o.name) = $' + params.push(filters.model));
+    if (filters.radiation) conditions.push('btrim(rt.radiation_name) = $' + params.push(filters.radiation));
+    if (filters.metric) conditions.push(metricColumns[filters.metric] + ' IS NOT NULL');
+    const from = `
+      FROM experiments e
+      LEFT JOIN substances s ON s.id = e.substance_id
+      LEFT JOIN organisms o ON o.id = e.organism_id
+      LEFT JOIN radiation_types rt ON rt.id = e.radiation_type_id
+      LEFT JOIN citations c ON c.id = e.reference_id
+    `;
+    const where = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
+    const [rows, summary, facets, matched] = await Promise.all([
       run(`
         SELECT e.id, s.name AS substance_name, o.name AS organism_name,
-               rt.radiation_name, c.citation, e.fid, e.ld50_mgkg,
-               e.half_life_hours, e.clearance, e.protector_dose
-        FROM experiments e
-        LEFT JOIN substances s ON s.id = e.substance_id
-        LEFT JOIN organisms o ON o.id = e.organism_id
-        LEFT JOIN radiation_types rt ON rt.id = e.radiation_type_id
-        LEFT JOIN citations c ON c.id = e.reference_id
-        ${where}
+               rt.radiation_name, c.citation, e.fid, e.ld50_mgkg, e.half_life_hours, e.protector_dose
+        ${from} ${where}
         ORDER BY s.name ASC NULLS LAST, e.id ASC
-        LIMIT $1 OFFSET $2
-      `, params),
+        LIMIT $${params.length + 1} OFFSET $${params.length + 2}
+      `, [...params, pageSize + 1, (page - 1) * pageSize]),
       run(`
         SELECT
           (SELECT count(*) FROM experiments) AS experiments_count,
           (SELECT count(*) FROM substances) AS substances_count
       `),
+      run(`
+        SELECT
+          ARRAY(SELECT DISTINCT btrim(o.name) FROM experiments e JOIN organisms o ON o.id = e.organism_id
+            WHERE btrim(o.name) NOT IN ('', '-', '—') ORDER BY 1) AS models,
+          ARRAY(SELECT DISTINCT btrim(r.radiation_name) FROM experiments e
+            JOIN radiation_types r ON r.id = e.radiation_type_id
+            WHERE btrim(r.radiation_name) NOT IN ('', '-', '—') ORDER BY 1) AS radiation
+      `),
+      conditions.length ? run('SELECT count(*) AS total ' + from + where, params) : null,
     ]);
+    const stats = summary.rows[0];
     res.send(catalogPage({
-      rows: rows.rows.slice(0, pageSize), q, stats: stats.rows[0], page, hasNext: rows.rows.length > pageSize,
+      rows: rows.rows.slice(0, pageSize), filters, stats, facets: facets.rows[0], page, pageSize,
+      total: Number(matched?.rows[0].total ?? stats.experiments_count),
+      hasNext: rows.rows.length > pageSize,
     }));
   }));
 
