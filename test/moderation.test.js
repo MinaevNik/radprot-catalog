@@ -99,6 +99,23 @@ test('legacy data survives migrations and simultaneous approvals publish once', 
   const empty = await get('/?' + facets).then(res => res.text());
   assert.equal(rowCount(empty), 0);
   assert.match(empty, /Ничего не найдено/);
+  const measurements = await db.query(`
+    INSERT INTO experiments (substance_id, fid, ld50_mgkg, half_life_hours)
+    VALUES (1, 2, 100, 10), (1, 10, 20, 2) RETURNING id
+  `);
+  const [smaller, larger] = measurements.rows.map(row => row.id);
+  const displayedIds = html => [...html.matchAll(/class="compound-cell"[^>]*><a href="\/radioprotectors\/(\d+)"/g)]
+    .map(match => match[1]);
+  const ranked = await get('/?q=' + encodeURIComponent('Старое') + '&sort=fid_desc').then(res => res.text());
+  assert.deepEqual(displayedIds(ranked).slice(0, 2), [larger, smaller]);
+  assert.match(ranked, /aria-sort="descending"/);
+  assert.match(ranked.match(/rel="next" href="([^"]+)"/)[1], /sort=fid_desc/);
+  const ascending = await get('/?q=' + encodeURIComponent('Старое') + '&sort=fid_asc').then(res => res.text());
+  assert.deepEqual(displayedIds(ascending).slice(0, 2), [smaller, larger]);
+  const byLd50 = await get('/?sort=ld50_desc&metric=ld50').then(res => res.text());
+  assert.deepEqual(displayedIds(byLd50), [smaller, larger]);
+  const byHalfLife = await get('/?sort=half_life_asc&metric=half_life').then(res => res.text());
+  assert.deepEqual(displayedIds(byHalfLife), [larger, smaller]);
   assert.equal((await post('/admin/logout', { csrf }, cookie)).status, 303);
   assert.equal((await get('/admin/submissions', cookie)).status, 302);
 });

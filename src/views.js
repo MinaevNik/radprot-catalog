@@ -1,4 +1,5 @@
 import { readSubmission, webUrl } from './submissions.js';
+import { catalogSortOptions } from './catalog-sort.js';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -28,6 +29,7 @@ function sourceName(url) {
     'sciencedirect.com': 'ScienceDirect',
     'link.springer.com': 'Springer',
     'researchgate.net': 'ResearchGate',
+    'radiation-research.kglmeridian.com': 'Radiation Research',
   };
   const domain = url.hostname.replace(/^www\./, '');
   return names[domain] || domain;
@@ -107,16 +109,31 @@ function tableCell(label, html, className) {
 
 const metricOptions = [['fid', 'FID'], ['ld50', 'LD₅₀'], ['half_life', 'T½']];
 
-export function catalogPage({ rows, filters, stats, facets, page, pageSize, total, hasNext }) {
+export function catalogPage({ rows, filters, sort, stats, facets, page, pageSize, total, hasNext }) {
   const { q, substance, model, radiation, metric } = filters;
   const activeFacets = [substance, model, radiation, metric].filter(Boolean).length;
-  const urlForPage = number => {
-    const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+  const catalogUrl = ({ number = 1, order = sort.id, criteria = filters } = {}) => {
+    const query = new URLSearchParams(Object.entries(criteria).filter(([, value]) => value));
+    if (order !== 'name') query.set('sort', order);
     if (number > 1) query.set('page', String(number));
     return query.size ? '/?' + query.toString() : '/';
   };
   const first = (page - 1) * pageSize + 1;
-  const resultCount = rows.length ? `${first}–${first + rows.length - 1} из ${total}` : `Найдено: ${total}`;
+  const resultCount = rows.length ? `${first}–${first + rows.length - 1} из ${total}` : String(total);
+  const activeFilters = [
+    ['q', 'Поиск', q], ['substance', 'Вещество', substance], ['model', 'Модель', model],
+    ['radiation', 'Излучение', radiation], ['metric', 'Есть измерение', metricOptions.find(([key]) => key === metric)?.[1]],
+  ].filter(([, , value]) => value);
+  const pageCount = Math.ceil(total / pageSize);
+  const pageButtons = [...new Set([1, page - 1, page, page + 1, pageCount])]
+    .filter(number => number >= 1 && number <= pageCount).sort((a, b) => a - b);
+  const sortableHeader = (field, label, unit = '') => {
+    const active = sort.field === field;
+    return `<th scope="col" role="columnheader"${field !== 'substance_name' ? ' class="number-heading"' : ''}
+      ${active ? ' aria-sort="' + (sort.direction === 'ASC' ? 'ascending' : 'descending') + '"' : ''}>
+      ${label}${active ? ' <span class="sort-marker" aria-hidden="true">' + (sort.direction === 'ASC' ? '↑' : '↓') + '</span>' : ''}
+      ${unit ? ' <span class="column-unit">' + unit + '</span>' : ''}</th>`;
+  };
   const experiments = rows.map(row => `
     <tr class="experiment-row" role="row">
       <th class="compound-cell" scope="row" role="rowheader"><a href="/radioprotectors/${escapeHtml(row.id)}">${escapeHtml(row.substance_name || 'Вещество не указано')}</a></th>
@@ -140,14 +157,16 @@ export function catalogPage({ rows, filters, stats, facets, page, pageSize, tota
         <div><dt>Эксперименты</dt><dd>${escapeHtml(stats.experiments_count)}</dd></div>
       </dl>
     </section>
+    <section class="catalog-workspace" aria-labelledby="results-title">
     <form class="catalog-search" method="get" action="/" role="search" aria-label="Поиск в каталоге">
+      ${sort.id !== 'name' ? `<input type="hidden" name="sort" value="${sort.id}">` : ''}
       <div class="search-primary">
-        <label for="catalog-query" class="visually-hidden">Поиск по каталогу</label>
-        <input id="catalog-query" name="q" type="search" maxlength="250" value="${escapeHtml(q)}" placeholder="Вещество, модель, DOI">
+        <div class="search-input"><label for="catalog-query" class="visually-hidden">Поиск по каталогу</label>
+        <input id="catalog-query" name="q" type="search" maxlength="250" value="${escapeHtml(q)}" placeholder="Вещество, модель или DOI"></div>
         <button type="submit">Найти</button>
       </div>
-      <details class="filter-panel"${activeFacets ? ' open' : ''}>
-        <summary>Фильтры${activeFacets ? ` <span class="filter-count">· ${activeFacets} активных</span>` : ''}</summary>
+      <details class="filter-panel">
+        <summary>Фильтры${activeFacets ? ` <span class="filter-count">${activeFacets}</span>` : ''}</summary>
         <div class="filter-fields">
           <div class="filter-field"><label for="filter-substance">Вещество</label><input id="filter-substance" name="substance" maxlength="250" value="${escapeHtml(substance)}" placeholder="Часть названия"></div>
           <div class="filter-field"><label for="filter-model">Модель</label><select id="filter-model" name="model">${dropdown(facets.models.map(value => [value, value]), model, 'Все модели')}</select></div>
@@ -156,36 +175,56 @@ export function catalogPage({ rows, filters, stats, facets, page, pageSize, tota
           <button type="submit" class="button-secondary">Применить</button>
         </div>
       </details>
-      ${q || activeFacets ? '<a class="reset-link" href="/">Сбросить поиск и фильтры</a>' : ''}
     </form>
-    <section aria-labelledby="results-title">
+    ${activeFilters.length ? `<div class="active-filters">
+      <ul aria-label="Применённые фильтры">${activeFilters.map(([key, label, value]) => {
+        const text = label + ': ' + value;
+        return `<li><a href="${escapeHtml(catalogUrl({ criteria: { ...filters, [key]: '' } }))}"
+          aria-label="${escapeHtml(text)} — убрать фильтр">${escapeHtml(text)} <span aria-hidden="true">×</span></a></li>`;
+      }).join('')}</ul>
+      <a class="reset-link" href="${escapeHtml(catalogUrl({ criteria: {} }))}">Сбросить поиск и фильтры</a>
+    </div>` : ''}
       <div class="results-heading">
-        <h2 id="results-title">Эксперименты</h2>
-        <p class="result-count">${resultCount}</p>
+        <div class="results-total">
+          <h2 id="results-title">Эксперименты</h2>
+          <p class="result-count">${rows.length ? resultCount : 'Найдено: ' + resultCount}</p>
+        </div>
+        <details class="sort-menu">
+          <summary><span class="sort-prefix">Порядок</span> <strong>${sort.label}</strong></summary>
+          <ul aria-label="Варианты сортировки">
+            ${catalogSortOptions.map(option => `<li><a href="${escapeHtml(catalogUrl({ order: option.id }))}"${sort.id === option.id ? ' aria-current="true"' : ''}>${option.label}</a></li>`).join('')}
+          </ul>
+        </details>
       </div>
       ${rows.length ? `
         <table class="experiments-table" role="table" aria-labelledby="results-title" aria-describedby="table-note">
           <thead role="rowgroup"><tr role="row">
-            <th scope="col" role="columnheader">Вещество</th>
+            ${sortableHeader('substance_name', 'Вещество')}
             <th scope="col" role="columnheader">Модель</th>
             <th scope="col" role="columnheader">Излучение</th>
             <th scope="col" role="columnheader">Доза вещества</th>
-            <th scope="col" role="columnheader" class="number-heading">FID</th>
-            <th scope="col" role="columnheader" class="number-heading">LD₅₀ <span class="column-unit">мг/кг</span></th>
-            <th scope="col" role="columnheader" class="number-heading">T½ <span class="column-unit">ч</span></th>
+            ${sortableHeader('fid', 'FID')}
+            ${sortableHeader('ld50_mgkg', 'LD₅₀', 'мг/кг')}
+            ${sortableHeader('half_life_hours', 'T½', 'ч')}
             <th scope="col" role="columnheader">Источник</th>
           </tr></thead>
           <tbody role="rowgroup">${experiments}</tbody>
         </table>
-        <p class="table-note" id="table-note">«—» означает отсутствие данных. Сравнивайте показатели в сопоставимых условиях.</p>
       ` : `<div class="empty-state"><p>${total ? 'На этой странице нет записей.' : 'Ничего не найдено.'}</p>
-        <a href="${escapeHtml(total ? urlForPage(1) : '/')}">${total ? 'Перейти на первую страницу' : 'Показать весь каталог'}</a>
+        <a href="${escapeHtml(total ? catalogUrl() : catalogUrl({ criteria: {} }))}">${total ? 'Перейти на первую страницу' : 'Показать весь каталог'}</a>
       </div>`}
-      ${rows.length && (page > 1 || hasNext) ? `<nav class="pagination" aria-label="Страницы результатов">
-        ${page > 1 ? `<a class="button button-secondary" rel="prev" href="${escapeHtml(urlForPage(page - 1))}">← Предыдущая</a>` : ''}
-        <span>Страница ${page}</span>
-        ${hasNext ? `<a class="button button-secondary" rel="next" href="${escapeHtml(urlForPage(page + 1))}">Следующая →</a>` : ''}
-      </nav>` : ''}
+      ${rows.length ? `<div class="table-footer">
+        <p class="table-note" id="table-note">«—» означает отсутствие данных. Сравнивайте показатели в сопоставимых условиях.</p>
+        ${page > 1 || hasNext ? `<nav class="pagination" aria-label="Страницы результатов">
+          ${page > 1 ? `<a class="button button-secondary" rel="prev" href="${escapeHtml(catalogUrl({ number: page - 1 }))}">← Предыдущая</a>` : ''}
+          <div class="page-numbers">${pageButtons.map((number, index) =>
+            (index && number > pageButtons[index - 1] + 1 ? '<span aria-hidden="true">…</span>' : '') +
+            (number === page ? `<span class="page-number" aria-current="page">${number}</span>`
+              : `<a class="page-number" href="${escapeHtml(catalogUrl({ number }))}" aria-label="${number} — страница результатов">${number}</a>`)
+          ).join('')}</div>
+          ${hasNext ? `<a class="button button-secondary" rel="next" href="${escapeHtml(catalogUrl({ number: page + 1 }))}">Следующая →</a>` : ''}
+        </nav>` : ''}
+      </div>` : ''}
     </section>
   `, 'catalog');
 }
@@ -234,9 +273,14 @@ export function detailPage(row) {
   `, 'catalog');
 }
 
-function entryFields(values) {
+function entryFields(values, showHelp = false) {
   const field = name => escapeHtml(values[name] ?? '');
+  const help = (name, text) => showHelp ? `<p class="field-help" id="help-${name}">${text}</p>` : '';
+  const description = name => showHelp ? ` aria-describedby="help-${name}"` : '';
   return `
+    <fieldset class="entry-group">
+    <legend>Условия и источник</legend>
+    <p class="group-caption">Обязательные поля</p>
     <div class="form-row form-row-two required-row">
       <label>Вещество<input required name="substance_name" maxlength="250" value="${field('substance_name')}"></label>
       <label>Организм или модель<input required name="organism_name" maxlength="400" value="${field('organism_name')}"></label>
@@ -245,16 +289,25 @@ function entryFields(values) {
       <label>Тип излучения<input required name="radiation_type" maxlength="250" value="${field('radiation_type')}"></label>
       <label>Источник<input required name="reference" type="url" maxlength="2048" value="${field('reference')}"></label>
     </div>
+    </fieldset>
+    <fieldset class="entry-group">
+    <legend>Измерения</legend>
+    <p class="group-caption">Необязательные поля</p>
     <div class="form-row">
-      <label>FID<input name="fid" type="number" step="any" value="${field('fid')}"></label>
-      <label>LD₅₀, мг/кг<input name="ld50_mgkg" type="number" step="any" value="${field('ld50_mgkg')}"></label>
-      <label>Период полувыведения, ч<input name="half_life_hours" type="number" step="any" value="${field('half_life_hours')}"></label>
+      <div class="entry-field"><label>FID<input name="fid" type="number" step="any" value="${field('fid')}"${description('fid')}></label>
+        ${help('fid', 'Коэффициент из публикации. Его определение можно указать в комментарии.')}</div>
+      <div class="entry-field"><label>LD₅₀, мг/кг<input name="ld50_mgkg" type="number" step="any" value="${field('ld50_mgkg')}"${description('ld50')}></label>
+        ${help('ld50', 'Доза из источника в мг/кг. Уточните модель и путь введения, если они описаны.')}</div>
+      <div class="entry-field"><label>Период полувыведения, ч<input name="half_life_hours" type="number" step="any" value="${field('half_life_hours')}"${description('half-life')}></label>
+        ${help('half-life', 'Период в часах. Условия измерения можно указать в комментарии.')}</div>
     </div>
     <div class="form-row form-row-two">
       <label>Доза вещества<input name="protector_dose" maxlength="250" value="${field('protector_dose')}"></label>
-      <label>Категория клиренса<input name="clearance" maxlength="250" value="${field('clearance')}"></label>
+      <div class="entry-field"><label>Категория клиренса<input name="clearance" maxlength="250" value="${field('clearance')}"${description('clearance')}></label>
+        ${help('clearance', 'Текстовая категория по источнику. Оставьте поле пустым, если её нет.')}</div>
     </div>
     <label>Комментарий<textarea name="notes" rows="4" maxlength="4000">${field('notes')}</textarea></label>
+    </fieldset>
   `;
 }
 
@@ -268,17 +321,18 @@ export function submitPage({ errors = [], values = {}, aiAvailable = false } = {
     ${errors.length ? `<div class="notice notice-error" role="alert"><ul>${errors.map(error => `<li>${escapeHtml(error)}</li>`).join('')}</ul></div>` : ''}
     <div class="submission-grid">
       <section class="form-section" aria-labelledby="manual-heading">
-        <h2 id="manual-heading">Данные эксперимента</h2>
-        <form class="entry-form" method="post" action="/submit">
-          ${entryFields(values)}
+        <h2 id="manual-heading">Ручной ввод</h2>
+        <form class="entry-form manual-form" method="post" action="/submit">
+          ${entryFields(values, true)}
           <button type="submit">Отправить на модерацию</button>
         </form>
       </section>
       ${aiAvailable ? `<section class="url-section" aria-labelledby="url-heading" id="submit-from-url" tabindex="-1">
         <h2 id="url-heading">Заполнить по публикации</h2>
-        <p>Ollama подготовит черновик по публикации в PubMed, PMC или NCBI.</p>
+        <p>Ollama попытается извлечь значения из доступного текста публикации. Черновик проверит модератор.</p>
         <form class="entry-form" method="post" action="/submit/from-url">
-          <label>Ссылка на публикацию<input required name="reference" type="url" maxlength="2048" value="${escapeHtml(values.reference)}" placeholder="https://…"></label>
+          <label>Ссылка на публикацию<input required name="reference" type="url" maxlength="2048" value="${escapeHtml(values.reference)}" placeholder="https://…" aria-describedby="url-source-help"></label>
+          <p class="field-help" id="url-source-help">Поддерживаются HTTPS-ссылки PubMed, PMC и www.ncbi.nlm.nih.gov. Для других источников доступен ручной ввод.</p>
           <button type="submit" class="button-secondary">Заполнить по ссылке</button>
         </form>
       </section>` : ''}
@@ -288,18 +342,18 @@ export function submitPage({ errors = [], values = {}, aiAvailable = false } = {
 
 export function submissionThanksPage() {
   return layout('Заявка принята', `
-    <header class="page-heading">
+    <section class="success-panel">
       <h1>Заявка принята</h1>
       <p class="page-note">Запись сохранена и ожидает решения модератора.</p>
-    </header>
-    <a class="button button-secondary" href="/">Вернуться в каталог</a>
+      <a class="button button-secondary" href="/">Вернуться в каталог</a>
+    </section>
   `, 'submit');
 }
 
 export function loginPage({ configured = true, invalid = false } = {}) {
   return layout('Вход модератора', `
     <section class="login-section">
-      <header class="page-heading"><h1>Вход модератора</h1></header>
+      <header><h1>Вход модератора</h1><p class="page-note">Войдите, чтобы открыть очередь заявок.</p></header>
       ${invalid ? '<p class="notice notice-error" role="alert">Неверное имя пользователя или пароль.</p>' : ''}
       ${configured ? `<form class="entry-form" method="post" action="/admin/login">
         <label>Имя пользователя<input name="username" required autocomplete="username"></label>

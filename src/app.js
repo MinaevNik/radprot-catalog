@@ -5,6 +5,7 @@ import { createAiReviewForRequest } from './reviews.js';
 import { aiEnabled, extractSubmissionFromUrl, isSupportedSource, SourceError } from './ollama.js';
 import { readSubmission } from './submissions.js';
 import { moderatorAuth, rateLimit, requireSameOrigin } from './security.js';
+import { catalogSort } from './catalog-sort.js';
 import { adminPage, catalogPage, detailPage, loginPage, submissionThanksPage, submitPage } from './views.js';
 
 const submissionFields = [
@@ -104,6 +105,8 @@ export function createApp({
 
   app.get('/', handle(async (req, res) => {
     const value = (key, limit) => typeof req.query[key] === 'string' ? req.query[key].trim().slice(0, limit) : '';
+    const sort = catalogSort(value('sort', 24));
+    const secondaryOrder = sort.id === 'name' ? 'e.id ASC' : 's.name ASC NULLS LAST, e.id ASC';
     const metricColumns = { fid: 'e.fid', ld50: 'e.ld50_mgkg', half_life: 'e.half_life_hours' };
     const metric = value('metric', 20);
     const filters = {
@@ -140,7 +143,7 @@ export function createApp({
         SELECT e.id, s.name AS substance_name, o.name AS organism_name,
                rt.radiation_name, c.citation, e.fid, e.ld50_mgkg, e.half_life_hours, e.protector_dose
         ${from} ${where}
-        ORDER BY s.name ASC NULLS LAST, e.id ASC
+        ORDER BY ${sort.column} ${sort.direction} NULLS LAST, ${secondaryOrder}
         LIMIT $${params.length + 1} OFFSET $${params.length + 2}
       `, [...params, pageSize + 1, (page - 1) * pageSize]),
       run(`
@@ -160,7 +163,7 @@ export function createApp({
     ]);
     const stats = summary.rows[0];
     res.send(catalogPage({
-      rows: rows.rows.slice(0, pageSize), filters, stats, facets: facets.rows[0], page, pageSize,
+      rows: rows.rows.slice(0, pageSize), filters, sort, stats, facets: facets.rows[0], page, pageSize,
       total: Number(matched?.rows[0].total ?? stats.experiments_count),
       hasNext: rows.rows.length > pageSize,
     }));
