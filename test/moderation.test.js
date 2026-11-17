@@ -83,6 +83,12 @@ test('legacy data survives migrations and simultaneous approvals publish once', 
   assert.deepEqual(requests.rows, [{ status: 'APPROVED', moderated_by: 'test-moderator' }]);
   const published = await db.query('SELECT request_id, fid FROM experiments ORDER BY id');
   assert.deepEqual(published.rows, [{ request_id: null, fid: null }, { request_id: '1', fid: '1.25' }]);
+  await db.query('INSERT INTO experiments (substance_id) SELECT 1 FROM generate_series(1, 40)');
+  const firstPage = await get('/?q=' + encodeURIComponent('Старое')).then(res => res.text());
+  assert.equal(Array.from(firstPage.matchAll(/<article class="card">/g)).length, 40);
+  const nextUrl = firstPage.match(/rel="next" href="([^"]+)"/)[1].replaceAll('&amp;', '&');
+  const secondPage = await get(nextUrl).then(res => res.text());
+  assert.equal(Array.from(secondPage.matchAll(/<article class="card">/g)).length, 1);
   assert.equal((await post('/admin/logout', { csrf }, cookie)).status, 303);
   assert.equal((await get('/admin/submissions', cookie)).status, 302);
 });

@@ -84,12 +84,13 @@ export function layout(title, body) {
 </html>`;
 }
 
-export function catalogPage({ rows, q, stats }) {
+export function catalogPage({ rows, q, stats, page, hasNext }) {
+  const pageUrl = target => '/?' + new URLSearchParams({ q, page: String(target) });
   const cards = rows.map((row) => `
     <article class="card">
       <div class="card-head">
         <h2><a href="/radioprotectors/${row.id}">${escapeHtml(row.substance_name)}</a></h2>
-        <span class="badge">${escapeHtml(row.clearance || 'нет класса')}</span>
+        <span class="badge">${escapeHtml(row.clearance || 'категория не указана')}</span>
       </div>
       <dl class="metrics">
         <div><dt>FID</dt><dd>${numberCell(row.fid)}</dd></div>
@@ -106,7 +107,6 @@ export function catalogPage({ rows, q, stats }) {
       <div>
         <p class="eyebrow">База экспериментов</p>
         <h1>Каталог радиопротекторов</h1>
-        <p>Данные импортированы из предоставленных SQL-таблиц и разложены по веществам, экспериментам, источникам и моделям.</p>
       </div>
       <div class="stats">
         <strong>${Number(stats.experiments_count || 0)}</strong>
@@ -120,6 +120,11 @@ export function catalogPage({ rows, q, stats }) {
       <button type="submit">Найти</button>
     </form>
     <section class="grid">${cards || '<p class="empty">Ничего не найдено.</p>'}</section>
+    ${page > 1 || hasNext ? `<nav class="actions" aria-label="Страницы каталога">
+      ${page > 1 ? `<a class="button-link" rel="prev" href="${escapeHtml(pageUrl(page - 1))}">Предыдущая</a>` : ''}
+      <span>Страница ${page}</span>
+      ${hasNext ? `<a class="button-link" rel="next" href="${escapeHtml(pageUrl(page + 1))}">Следующая</a>` : ''}
+    </nav>` : ''}
   `);
 }
 

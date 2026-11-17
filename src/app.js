@@ -104,8 +104,13 @@ export function createApp({
 
   app.get('/', handle(async (req, res) => {
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 250) : '';
-    const params = q ? ['%' + q + '%'] : [];
-    const where = q ? 'WHERE s.name ILIKE $1 OR o.name ILIKE $1 OR c.citation ILIKE $1 OR rt.radiation_name ILIKE $1' : '';
+    const pageSize = 40;
+    const requestedPage = typeof req.query.page === 'string' ? Number(req.query.page) : 1;
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
+      && requestedPage <= Number.MAX_SAFE_INTEGER / pageSize ? requestedPage : 1;
+    const paged = [pageSize + 1, (page - 1) * pageSize];
+    const params = q ? [...paged, '%' + q + '%'] : paged;
+    const where = q ? 'WHERE s.name ILIKE $3 OR o.name ILIKE $3 OR c.citation ILIKE $3 OR rt.radiation_name ILIKE $3' : '';
     const [rows, stats] = await Promise.all([
       run(`
         SELECT e.id, s.name AS substance_name, o.name AS organism_name,
@@ -117,8 +122,8 @@ export function createApp({
         LEFT JOIN radiation_types rt ON rt.id = e.radiation_type_id
         LEFT JOIN citations c ON c.id = e.reference_id
         ${where}
-        ORDER BY e.composite_score DESC NULLS LAST, s.name ASC, e.id ASC
-        LIMIT 80
+        ORDER BY s.name ASC NULLS LAST, e.id ASC
+        LIMIT $1 OFFSET $2
       `, params),
       run(`
         SELECT
@@ -126,7 +131,9 @@ export function createApp({
           (SELECT count(*) FROM substances) AS substances_count
       `),
     ]);
-    res.send(catalogPage({ rows: rows.rows, q, stats: stats.rows[0] }));
+    res.send(catalogPage({
+      rows: rows.rows.slice(0, pageSize), q, stats: stats.rows[0], page, hasNext: rows.rows.length > pageSize,
+    }));
   }));
 
   app.get('/radioprotectors/:id', requestId, handle(async (req, res) => {
