@@ -6,7 +6,7 @@ import { aiEnabled, extractSubmissionFromUrl, isSupportedSource, SourceError } f
 import { readSubmission } from './submissions.js';
 import { moderatorAuth, rateLimit, requireSameOrigin } from './security.js';
 import { catalogSort } from './catalog-sort.js';
-import { adminPage, catalogPage, detailPage, loginPage, submissionThanksPage, submitPage } from './views.js';
+import { adminPage, catalogPage, catalogRows, detailPage, experimentPreview, loginPage, submissionThanksPage, submitPage } from './views.js';
 
 const submissionFields = [
   'substance_name', 'organism_name', 'radiation_type', 'reference', 'fid',
@@ -103,7 +103,8 @@ export function createApp({
     await recordReview(result.rows[0]);
   }
 
-  app.get('/', handle(async (req, res) => {
+  app.get(['/', '/catalog/rows'], handle(async (req, res) => {
+    const fragment = req.path !== '/';
     const value = (key, limit) => typeof req.query[key] === 'string' ? req.query[key].trim().slice(0, limit) : '';
     const sort = catalogSort(value('sort', 24));
     const secondaryOrder = sort.id === 'name' ? 'e.id ASC' : 's.name ASC NULLS LAST, e.id ASC';
@@ -117,7 +118,11 @@ export function createApp({
       metric: Object.hasOwn(metricColumns, metric) ? metric : '',
     };
     const pageSize = 40;
-    const requestedPage = typeof req.query.page === 'string' ? Number(req.query.page) : 1;
+    const requestedView = fragment ? 'feed' : value('view', 8);
+    const storedView = (req.headers.cookie || '').match(/(?:^|;\s*)radprot_view=(pages|feed)(?:;|$)/)?.[1];
+    const explicitView = requestedView === 'pages' || requestedView === 'feed';
+    const feed = explicitView ? requestedView === 'feed' : !Object.hasOwn(req.query, 'page') && storedView === 'feed';
+    const requestedPage = Number(value(feed ? 'batch' : 'page', 20));
     const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
       && requestedPage <= Number.MAX_SAFE_INTEGER / pageSize ? requestedPage : 1;
     const params = [];
@@ -138,14 +143,19 @@ export function createApp({
       LEFT JOIN citations c ON c.id = e.reference_id
     `;
     const where = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
-    const [rows, summary, facets, matched] = await Promise.all([
-      run(`
+    const rowsQuery = run(`
         SELECT e.id, s.name AS substance_name, o.name AS organism_name,
                rt.radiation_name, c.citation, e.fid, e.ld50_mgkg, e.half_life_hours, e.protector_dose
         ${from} ${where}
         ORDER BY ${sort.column} ${sort.direction} NULLS LAST, ${secondaryOrder}
         LIMIT $${params.length + 1} OFFSET $${params.length + 2}
-      `, [...params, pageSize + 1, (page - 1) * pageSize]),
+      `, [...params, pageSize + 1, (page - 1) * pageSize]);
+    if (fragment) {
+      const { rows } = await rowsQuery;
+      return res.json({ html: catalogRows(rows.slice(0, pageSize)), hasNext: rows.length > pageSize });
+    }
+    const [rows, summary, facets, matched] = await Promise.all([
+      rowsQuery,
       run(`
         SELECT
           (SELECT count(*) FROM experiments) AS experiments_count,
@@ -162,8 +172,14 @@ export function createApp({
       conditions.length ? run('SELECT count(*) AS total ' + from + where, params) : null,
     ]);
     const stats = summary.rows[0];
+    res.vary('Cookie');
+    if (explicitView && requestedView !== storedView) {
+      res.cookie('radprot_view', requestedView, {
+        httpOnly: true, sameSite: 'lax', secure: req.secure, maxAge: 365 * 24 * 60 * 60 * 1000,
+      });
+    }
     res.send(catalogPage({
-      rows: rows.rows.slice(0, pageSize), filters, sort, stats, facets: facets.rows[0], page, pageSize,
+      rows: rows.rows.slice(0, pageSize), filters, sort, stats, facets: facets.rows[0], page, pageSize, feed,
       total: Number(matched?.rows[0].total ?? stats.experiments_count),
       hasNext: rows.rows.length > pageSize,
     }));
@@ -181,7 +197,16 @@ export function createApp({
       WHERE e.id = $1
     `, [req.params.id]);
     if (!result.rowCount) return res.status(404).send('Запись не найдена.');
-    res.send(detailPage(result.rows[0]));
+    const row = result.rows[0];
+    if (req.query.preview === '1') {
+      const related = row.substance_id === null ? [] : (await run(`
+        SELECT e.id, o.name AS organism_name, e.protector_dose
+        FROM experiments e LEFT JOIN organisms o ON o.id = e.organism_id
+        WHERE e.substance_id = $1 ORDER BY e.id
+      `, [row.substance_id])).rows;
+      return res.json(experimentPreview(row, related));
+    }
+    res.send(detailPage(row));
   }));
 
   app.get('/submit', (req, res) => res.send(submitPage({ aiAvailable: enabled() })));

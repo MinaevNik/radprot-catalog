@@ -25,6 +25,7 @@ function sourceName(url) {
   const names = {
     'pubmed.ncbi.nlm.nih.gov': 'PubMed',
     'pmc.ncbi.nlm.nih.gov': 'PMC',
+    'europepmc.org': 'Europe PMC',
     'doi.org': 'DOI',
     'sciencedirect.com': 'ScienceDirect',
     'link.springer.com': 'Springer',
@@ -59,7 +60,9 @@ function fullSource(value) {
     if (!url) return `<li>${escapeHtml(part)}</li>`;
     const domain = sourceName(url);
     const doi = url.pathname.match(/10\.\d{4,9}\/.+/i)?.[0];
-    const pmid = domain === 'PubMed' ? url.pathname.match(/^\/(\d+)\/?$/)?.[1] : null;
+    const pmid = domain === 'PubMed' ? url.pathname.match(/^\/(\d+)\/?$/)?.[1]
+      : domain === 'Europe PMC' ? url.pathname.match(/^\/article\/med\/(\d+)\/?$/i)?.[1]
+      : domain === 'ncbi.nlm.nih.gov' ? url.pathname.match(/^\/pubmed\/(\d+)\/?$/i)?.[1] : null;
     const pmcid = domain === 'PMC' ? url.pathname.match(/\bPMC\d+\b/i)?.[0] : null;
     const identifier = doi ? 'DOI ' + doi : pmid ? 'PMID ' + pmid : pmcid;
     return `<li>${externalLink(url, identifier && domain !== 'DOI' ? domain + ' · ' + identifier : identifier || domain)}</li>`;
@@ -79,6 +82,7 @@ export function layout(title, body, current) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(title)} · RadProt Catalog</title>
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -89,6 +93,7 @@ export function layout(title, body, current) {
       <nav class="global-nav" aria-label="Разделы">
         ${navItems.map(([section, url, label]) => `<a href="${url}"${section === current ? ' aria-current="location"' : ''}>${label}</a>`).join('')}
       </nav>
+      <button class="button-secondary theme-toggle" type="button" aria-pressed="false" hidden>Тёмная тема</button>
     </div>
   </header>
   <main class="site-width" id="main-content" tabindex="-1">${body}</main>
@@ -109,17 +114,33 @@ function tableCell(label, html, className) {
 
 const metricOptions = [['fid', 'FID'], ['ld50', 'LD₅₀'], ['half_life', 'T½']];
 
-export function catalogPage({ rows, filters, sort, stats, facets, page, pageSize, total, hasNext }) {
+export function catalogRows(rows) {
+  return rows.map(row => `
+    <tr class="experiment-row" role="row">
+      <th class="compound-cell" scope="row" role="rowheader"><a href="/radioprotectors/${escapeHtml(row.id)}" data-experiment-id="${escapeHtml(row.id)}">${escapeHtml(row.substance_name || 'Вещество не указано')}</a></th>
+      ${tableCell('Модель', showValue(row.organism_name), 'model-cell')}
+      ${tableCell('Излучение', showValue(row.radiation_name), 'radiation-cell')}
+      ${tableCell('Доза вещества', showValue(row.protector_dose), 'dose-cell')}
+      ${tableCell('FID', showValue(row.fid), 'number-cell')}
+      ${tableCell('LD₅₀, мг/кг', showValue(row.ld50_mgkg), 'number-cell')}
+      ${tableCell('T½, ч', showValue(row.half_life_hours), 'number-cell')}
+      ${tableCell('Источник', catalogSource(row), 'source-cell')}
+    </tr>`).join('');
+}
+
+export function catalogPage({ rows, filters, sort, stats, facets, page, pageSize, total, hasNext, feed }) {
   const { q, substance, model, radiation, metric } = filters;
+  const currentView = feed ? 'feed' : 'pages';
   const activeFacets = [substance, model, radiation, metric].filter(Boolean).length;
-  const catalogUrl = ({ number = 1, order = sort.id, criteria = filters } = {}) => {
+  const catalogUrl = ({ number = 1, order = sort.id, criteria = filters, view = currentView } = {}) => {
     const query = new URLSearchParams(Object.entries(criteria).filter(([, value]) => value));
     if (order !== 'name') query.set('sort', order);
-    if (number > 1) query.set('page', String(number));
-    return query.size ? '/?' + query.toString() : '/';
+    query.set('view', view);
+    if (number > 1) query.set(view === 'feed' ? 'batch' : 'page', String(number));
+    return '/?' + query.toString();
   };
   const first = (page - 1) * pageSize + 1;
-  const resultCount = rows.length ? `${first}–${first + rows.length - 1} из ${total}` : String(total);
+  const resultCount = feed || !rows.length ? `Найдено: ${total}` : `${first}–${first + rows.length - 1} из ${total}`;
   const activeFilters = [
     ['q', 'Поиск', q], ['substance', 'Вещество', substance], ['model', 'Модель', model],
     ['radiation', 'Излучение', radiation], ['metric', 'Есть измерение', metricOptions.find(([key]) => key === metric)?.[1]],
@@ -134,18 +155,6 @@ export function catalogPage({ rows, filters, sort, stats, facets, page, pageSize
       ${label}${active ? ' <span class="sort-marker" aria-hidden="true">' + (sort.direction === 'ASC' ? '↑' : '↓') + '</span>' : ''}
       ${unit ? ' <span class="column-unit">' + unit + '</span>' : ''}</th>`;
   };
-  const experiments = rows.map(row => `
-    <tr class="experiment-row" role="row">
-      <th class="compound-cell" scope="row" role="rowheader"><a href="/radioprotectors/${escapeHtml(row.id)}">${escapeHtml(row.substance_name || 'Вещество не указано')}</a></th>
-      ${tableCell('Модель', showValue(row.organism_name), 'model-cell')}
-      ${tableCell('Излучение', showValue(row.radiation_name), 'radiation-cell')}
-      ${tableCell('Доза вещества', showValue(row.protector_dose), 'dose-cell')}
-      ${tableCell('FID', showValue(row.fid), 'number-cell')}
-      ${tableCell('LD₅₀, мг/кг', showValue(row.ld50_mgkg), 'number-cell')}
-      ${tableCell('T½, ч', showValue(row.half_life_hours), 'number-cell')}
-      ${tableCell('Источник', catalogSource(row), 'source-cell')}
-    </tr>`).join('');
-
   return layout('Каталог радиопротекторов', `
     <section class="catalog-heading" aria-labelledby="catalog-title">
       <div>
@@ -160,9 +169,10 @@ export function catalogPage({ rows, filters, sort, stats, facets, page, pageSize
     <section class="catalog-workspace" aria-labelledby="results-title">
     <form class="catalog-search" method="get" action="/" role="search" aria-label="Поиск в каталоге">
       ${sort.id !== 'name' ? `<input type="hidden" name="sort" value="${sort.id}">` : ''}
+      <input type="hidden" name="view" value="${currentView}">
       <div class="search-primary">
         <div class="search-input"><label for="catalog-query" class="visually-hidden">Поиск по каталогу</label>
-        <input id="catalog-query" name="q" type="search" maxlength="250" value="${escapeHtml(q)}" placeholder="Вещество, модель или DOI"></div>
+        <input id="catalog-query" name="q" type="search" maxlength="250" value="${escapeHtml(q)}" placeholder="Вещество, модель, DOI"></div>
         <button type="submit">Найти</button>
       </div>
       <details class="filter-panel">
@@ -187,8 +197,12 @@ export function catalogPage({ rows, filters, sort, stats, facets, page, pageSize
       <div class="results-heading">
         <div class="results-total">
           <h2 id="results-title">Эксперименты</h2>
-          <p class="result-count">${rows.length ? resultCount : 'Найдено: ' + resultCount}</p>
+          <p class="result-count">${resultCount}</p>
         </div>
+        <nav class="catalog-view" aria-label="Вид каталога">
+          <a href="${escapeHtml(catalogUrl({ view: 'pages' }))}"${feed ? '' : ' aria-current="true"'}>Страницы</a>
+          <a href="${escapeHtml(catalogUrl({ view: 'feed' }))}"${feed ? ' aria-current="true"' : ''}>Лента</a>
+        </nav>
         <details class="sort-menu">
           <summary><span class="sort-prefix">Порядок</span> <strong>${sort.label}</strong></summary>
           <ul aria-label="Варианты сортировки">
@@ -208,14 +222,14 @@ export function catalogPage({ rows, filters, sort, stats, facets, page, pageSize
             ${sortableHeader('half_life_hours', 'T½', 'ч')}
             <th scope="col" role="columnheader">Источник</th>
           </tr></thead>
-          <tbody role="rowgroup">${experiments}</tbody>
+          <tbody role="rowgroup">${catalogRows(rows)}</tbody>
         </table>
       ` : `<div class="empty-state"><p>${total ? 'На этой странице нет записей.' : 'Ничего не найдено.'}</p>
-        <a href="${escapeHtml(total ? catalogUrl() : catalogUrl({ criteria: {} }))}">${total ? 'Перейти на первую страницу' : 'Показать весь каталог'}</a>
+        <a href="${escapeHtml(total ? catalogUrl() : catalogUrl({ criteria: {} }))}">${total ? 'К началу списка' : 'Показать весь каталог'}</a>
       </div>`}
       ${rows.length ? `<div class="table-footer">
         <p class="table-note" id="table-note">«—» означает отсутствие данных. Сравнивайте показатели в сопоставимых условиях.</p>
-        ${page > 1 || hasNext ? `<nav class="pagination" aria-label="Страницы результатов">
+        ${!feed && (page > 1 || hasNext) ? `<nav class="pagination" aria-label="Страницы результатов">
           ${page > 1 ? `<a class="button button-secondary" rel="prev" href="${escapeHtml(catalogUrl({ number: page - 1 }))}">← Предыдущая</a>` : ''}
           <div class="page-numbers">${pageButtons.map((number, index) =>
             (index && number > pageButtons[index - 1] + 1 ? '<span aria-hidden="true">…</span>' : '') +
@@ -225,12 +239,89 @@ export function catalogPage({ rows, filters, sort, stats, facets, page, pageSize
           ${hasNext ? `<a class="button button-secondary" rel="next" href="${escapeHtml(catalogUrl({ number: page + 1 }))}">Следующая →</a>` : ''}
         </nav>` : ''}
       </div>` : ''}
+      ${feed && rows.length ? `<div class="feed-footer" data-feed-batch="${page}" data-feed-total="${total}" data-feed-first="${first}">
+        <p class="feed-status" role="status">${hasNext ? `Показано ${first}–${first + rows.length - 1} из ${total}` : 'Конец списка'}</p>
+        ${page > 1 ? `<a class="button button-secondary" href="${escapeHtml(catalogUrl({ number: page - 1 }))}">Предыдущие записи</a>` : ''}
+        ${hasNext ? `<a class="button button-secondary feed-more" href="${escapeHtml(catalogUrl({ number: page + 1 }))}">Показать ещё</a>` : ''}
+      </div>` : ''}
     </section>
+    <dialog class="experiment-drawer" aria-labelledby="drawer-title">
+      <div class="drawer-panel">
+        <header class="drawer-header">
+          <div>
+            <p class="drawer-context" id="drawer-context"></p>
+            <h2 id="drawer-title">Эксперимент</h2>
+          </div>
+          <button class="button-secondary drawer-close" type="button" aria-label="Закрыть быстрый просмотр" autofocus><span aria-hidden="true">×</span></button>
+        </header>
+        <div class="drawer-scroll">
+          <p class="drawer-status" role="status"></p>
+          <button class="button-secondary drawer-retry" type="button" hidden>Повторить загрузку</button>
+          <div class="drawer-data"></div>
+        </div>
+        <footer class="drawer-footer">
+          <a class="button" id="drawer-full">Полная страница</a>
+          <button class="button-secondary drawer-copy" type="button">Копировать ссылку</button>
+          <input class="drawer-copy-url" aria-label="Прямая ссылка на эксперимент" type="url" readonly hidden>
+          <p class="drawer-copy-status" role="status"></p>
+        </footer>
+      </div>
+    </dialog>
+    <script src="/catalog.js" defer></script>
   `, 'catalog');
 }
 
 function fact(label, html, className = '') {
   return `<div><dt>${label}</dt><dd${className ? ' class="' + className + '"' : ''}>${html}</dd></div>`;
+}
+
+function experimentSections(row, heading = 'h2') {
+  return `
+    <div class="detail-grid">
+      <section class="fact-section">
+        <${heading}>Условия эксперимента</${heading}>
+        <dl class="facts">
+          ${fact('Модель', showValue(row.organism_name))}
+          ${fact('Излучение', showValue(row.radiation_name))}
+          ${fact('Доза вещества', showValue(row.protector_dose))}
+        </dl>
+      </section>
+      <section class="fact-section">
+        <${heading}>Измерения</${heading}>
+        <dl class="facts">
+          ${fact('FID', showValue(row.fid), 'measure')}
+          ${fact('LD₅₀', showValue(row.ld50_mgkg, 'мг/кг'), 'measure')}
+          ${fact('Период полувыведения, T½', showValue(row.half_life_hours, 'ч'), 'measure')}
+          ${fact('Категория клиренса', showValue(row.clearance))}
+        </dl>
+      </section>
+    </div>
+    <section class="source-section" id="source">
+      <${heading}>Источник</${heading}>
+      ${fullSource(row.citation)}
+    </section>
+    ${hasValue(row.notes) ? `<section class="source-section"><${heading}>Заметки</${heading}><p class="notes">${escapeHtml(row.notes)}</p></section>` : ''}
+    ${hasValue(row.composite_score) ? `<details class="legacy-details"><summary>Поля импорта</summary>
+      <dl class="facts">${fact('Импортированный индекс', showValue(row.composite_score), 'measure')}</dl>
+      <p class="page-note">Формула индекса в каталоге отсутствует.</p>
+    </details>` : ''}
+  `;
+}
+
+export function experimentPreview(row, related) {
+  return {
+    title: row.substance_name || 'Вещество не указано',
+    html: `
+      ${related.length > 1 ? `<label class="drawer-switch">Экспериментальная запись
+        <select class="drawer-select">${related.map(item => {
+          const label = [`№ ${item.id}`, ...[item.organism_name, item.protector_dose].filter(hasValue)].join(' · ');
+          return `<option value="${escapeHtml(item.id)}"${item.id === row.id ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+        }).join('')}</select>
+      </label>` : ''}
+      ${hasValue(row.substance_description) ? `<p class="drawer-description">${escapeHtml(row.substance_description)}</p>` : ''}
+      ${experimentSections(row, 'h3')}
+    `,
+  };
 }
 
 export function detailPage(row) {
@@ -242,34 +333,7 @@ export function detailPage(row) {
       <h1 class="compound-title${name.length > 32 ? ' compound-title-long' : ''}">${title}</h1>
       ${hasValue(row.substance_description) ? `<p class="page-note">${escapeHtml(row.substance_description)}</p>` : ''}
     </header>
-    <div class="detail-grid">
-      <section class="fact-section">
-        <h2>Условия эксперимента</h2>
-        <dl class="facts">
-          ${fact('Модель', showValue(row.organism_name))}
-          ${fact('Излучение', showValue(row.radiation_name))}
-          ${fact('Доза вещества', showValue(row.protector_dose))}
-        </dl>
-      </section>
-      <section class="fact-section">
-        <h2>Измерения</h2>
-        <dl class="facts">
-          ${fact('FID', showValue(row.fid), 'measure')}
-          ${fact('LD₅₀', showValue(row.ld50_mgkg, 'мг/кг'), 'measure')}
-          ${fact('Период полувыведения, T½', showValue(row.half_life_hours, 'ч'), 'measure')}
-          ${fact('Категория клиренса', showValue(row.clearance))}
-        </dl>
-      </section>
-    </div>
-    <section class="source-section" id="source">
-      <h2>Источник</h2>
-      ${fullSource(row.citation)}
-    </section>
-    ${hasValue(row.notes) ? `<section class="source-section"><h2>Заметки</h2><p class="notes">${escapeHtml(row.notes)}</p></section>` : ''}
-    ${hasValue(row.composite_score) ? `<details class="legacy-details"><summary>Поля импорта</summary>
-      <dl class="facts">${fact('Импортированный индекс', showValue(row.composite_score), 'measure')}</dl>
-      <p class="page-note">Формула индекса в каталоге отсутствует.</p>
-    </details>` : ''}
+    ${experimentSections(row)}
   `, 'catalog');
 }
 
