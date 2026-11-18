@@ -1,4 +1,4 @@
-import { readSubmission, webUrl } from './submissions.js';
+import { readSubmission, submissionFields, webUrl } from './submissions.js';
 import { catalogSortOptions } from './catalog-sort.js';
 
 function escapeHtml(value) {
@@ -340,70 +340,101 @@ export function detailPage(row) {
   `, 'catalog');
 }
 
-function entryFields(values, showHelp = false) {
-  const field = name => escapeHtml(values[name] ?? '');
-  const help = (name, text) => showHelp ? `<p class="field-help" id="help-${name}">${text}</p>` : '';
-  const description = name => showHelp ? ` aria-describedby="help-${name}"` : '';
-  return `
-    <fieldset class="entry-group">
-    <legend>Условия и источник</legend>
-    <p class="group-caption">Обязательные поля</p>
-    <div class="form-row form-row-two required-row">
-      <label>Вещество<input required name="substance_name" maxlength="250" value="${field('substance_name')}"></label>
-      <label>Организм или модель<input required name="organism_name" maxlength="400" value="${field('organism_name')}"></label>
-    </div>
-    <div class="form-row form-row-two required-row">
-      <label>Тип излучения<input required name="radiation_type" maxlength="250" value="${field('radiation_type')}"></label>
-      <label>Источник<input required name="reference" type="url" maxlength="2048" value="${field('reference')}"></label>
-    </div>
-    </fieldset>
-    <fieldset class="entry-group">
-    <legend>Измерения</legend>
-    <p class="group-caption">Необязательные поля</p>
-    <div class="form-row">
-      <div class="entry-field"><label>FID<input name="fid" type="number" step="any" value="${field('fid')}"${description('fid')}></label>
-        ${help('fid', 'Коэффициент из публикации. Его определение можно указать в комментарии.')}</div>
-      <div class="entry-field"><label>LD₅₀, мг/кг<input name="ld50_mgkg" type="number" step="any" value="${field('ld50_mgkg')}"${description('ld50')}></label>
-        ${help('ld50', 'Доза из источника в мг/кг. Уточните модель и путь введения, если они описаны.')}</div>
-      <div class="entry-field"><label>Период полувыведения, ч<input name="half_life_hours" type="number" step="any" value="${field('half_life_hours')}"${description('half-life')}></label>
-        ${help('half-life', 'Период в часах. Условия измерения можно указать в комментарии.')}</div>
-    </div>
-    <div class="form-row form-row-two">
-      <label>Доза вещества<input name="protector_dose" maxlength="250" value="${field('protector_dose')}"></label>
-      <div class="entry-field"><label>Категория клиренса<input name="clearance" maxlength="250" value="${field('clearance')}"${description('clearance')}></label>
-        ${help('clearance', 'Текстовая категория по источнику. Оставьте поле пустым, если её нет.')}</div>
-    </div>
-    <label>Комментарий<textarea name="notes" rows="4" maxlength="4000">${field('notes')}</textarea></label>
-    </fieldset>
-  `;
+
+function fieldMessage(id, message) {
+  return message ? `<p class="field-error" id="${id}-error">${escapeHtml(message)}</p>` : '';
 }
 
-export function submitPage({ errors = [], values = {}, aiAvailable = false } = {}) {
+function entryFields(values, { prefix, fieldErrors = {}, showHelp = false }) {
+  function field(name, label, attributes = '', hint = '') {
+    const id = prefix + '-' + name;
+    const message = fieldErrors[name];
+    const help = showHelp && hint;
+    const describedBy = [help && id + '-help', message && id + '-error'].filter(Boolean).join(' ');
+    const common = `id="${id}" name="${name}"${message ? ' aria-invalid="true"' : ''}${describedBy ? ' aria-describedby="' + describedBy + '"' : ''}`;
+    const value = escapeHtml(values[name] ?? '');
+    const control = name === 'notes'
+      ? `<textarea ${common} ${attributes}>\n${value}</textarea>`
+      : `<input ${common} ${attributes} value="${value}">`;
+    return `<div class="entry-field"><label for="${id}">${label}</label>${control}
+      ${fieldMessage(id, message)}${help ? '<p class="field-help" id="' + id + '-help">' + hint + '</p>' : ''}</div>`;
+  }
+  const numeric = 'type="text" inputmode="decimal"';
+  return `
+    <fieldset class="entry-group">
+      <legend>Условия и источник</legend><p class="group-caption">Обязательные поля</p>
+      <div class="form-row form-row-two required-row">
+        ${field('substance_name', 'Вещество', 'required maxlength="250"')}
+        ${field('organism_name', 'Организм или модель', 'required maxlength="400"')}
+      </div>
+      <div class="form-row form-row-two required-row">
+        ${field('radiation_type', 'Тип излучения', 'required maxlength="250"')}
+        ${field('reference', 'Источник', 'type="text" inputmode="url" required maxlength="2048"')}
+      </div>
+    </fieldset>
+    <fieldset class="entry-group">
+      <legend>Измерения</legend><p class="group-caption">Необязательные поля</p>
+      <div class="form-row">
+        ${field('fid', 'FID', numeric, 'Коэффициент из публикации. Его определение можно указать в комментарии.')}
+        ${field('ld50_mgkg', 'LD₅₀, мг/кг', numeric, 'Доза из источника в мг/кг. Уточните модель и путь введения, если они описаны.')}
+        ${field('half_life_hours', 'Период полувыведения, ч', numeric, 'Период в часах. Условия измерения можно указать в комментарии.')}
+      </div>
+      <div class="form-row form-row-two">
+        ${field('protector_dose', 'Доза вещества', 'maxlength="250"')}
+        ${field('clearance', 'Категория клиренса', 'maxlength="250"', 'Текстовая категория по источнику. Оставьте поле пустым, если её нет.')}
+      </div>
+      ${field('notes', 'Комментарий', 'rows="4" maxlength="4000"')}
+    </fieldset>`;
+}
+
+function formNotice(message, fieldErrors, prefix) {
+  if (!message) return '';
+  const links = Object.entries(fieldErrors).map(([field, error]) =>
+    `<li><a href="#${prefix}-${field}">${escapeHtml(error)}</a></li>`);
+  return `<div class="notice notice-error" role="alert" tabindex="-1" autofocus>
+    ${escapeHtml(message)}${links.length ? '<ul>' + links.join('') + '</ul>' : ''}</div>`;
+}
+
+export function submitPage({ values = {}, fieldErrors = {}, message = '', draft = false,
+  publicationUrl = '', extractionError = '', aiAvailable = false } = {}) {
+  const showDraft = draft || values.draft_stage === 'extracted';
+  const previouslyFilled = new Set(String(values.draft_fields ?? '').split(','));
+  const draftFields = submissionFields.filter(name => previouslyFilled.has(name)
+    || (values[name] != null && values[name] !== ''));
   return layout('Подать заявку', `
     <header class="page-heading">
       <h1>Подать заявку</h1>
       <p class="page-note">Опишите эксперимент и укажите источник. Запись появится после проверки модератором.</p>
       ${aiAvailable ? '<a class="form-jump" href="#submit-from-url">Заполнить по публикации</a>' : ''}
     </header>
-    ${errors.length ? `<div class="notice notice-error" role="alert"><ul>${errors.map(error => `<li>${escapeHtml(error)}</li>`).join('')}</ul></div>` : ''}
+    ${formNotice(message, fieldErrors, 'entry')}
     <div class="submission-grid">
       <section class="form-section" aria-labelledby="manual-heading">
-        <h2 id="manual-heading">Ручной ввод</h2>
-        <form class="entry-form manual-form" method="post" action="/submit">
-          ${entryFields(values, true)}
+        <h2 id="manual-heading">${showDraft ? 'Черновик заявки' : 'Ручной ввод'}</h2>
+        ${showDraft ? '<p class="notice" role="status">Проверьте значения и источник. Для передачи модератору нажмите «Отправить на модерацию».</p>' : ''}
+        <form id="submission" class="entry-form manual-form" method="post" action="/submit" novalidate>
+          <!-- Require an explicit decision between extraction and submission on implicit Enter. -->
+          ${aiAvailable ? '<button type="submit" hidden disabled></button>' : ''}
+          ${showDraft ? '<input type="hidden" name="draft_stage" value="extracted">' : ''}
+          <input name="draft_fields" type="hidden" value="${draftFields.join(',')}">
+          ${entryFields(values, { prefix: 'entry', fieldErrors, showHelp: true })}
           <button type="submit">Отправить на модерацию</button>
         </form>
       </section>
       ${aiAvailable ? `<section class="url-section" aria-labelledby="url-heading" id="submit-from-url" tabindex="-1">
         <h2 id="url-heading">Заполнить по публикации</h2>
-        <p>Ollama попытается извлечь значения из доступного текста публикации. Черновик проверит модератор.</p>
-        <form class="entry-form" method="post" action="/submit/from-url">
-          <label>Ссылка на публикацию<input required name="reference" type="url" maxlength="2048" value="${escapeHtml(values.reference)}" placeholder="https://…" aria-describedby="url-source-help"></label>
+        <p>Извлечённые значения будут предложены в черновике. При повторном заполнении ваши правки сохранятся.</p>
+        <div class="entry-form">
+          <label for="publication-url">Ссылка на публикацию</label>
+          <input form="submission" id="publication-url" name="publication_url" inputmode="url" maxlength="2048" value="${escapeHtml(publicationUrl)}" placeholder="https://…" aria-describedby="url-source-help${extractionError ? ' publication-url-error' : ''}"${extractionError ? ' aria-invalid="true" autofocus' : ''}>
+          ${fieldMessage('publication-url', extractionError)}
           <p class="field-help" id="url-source-help">Поддерживаются HTTPS-ссылки PubMed, PMC и www.ncbi.nlm.nih.gov. Для других источников доступен ручной ввод.</p>
-          <button type="submit" class="button-secondary">Заполнить по ссылке</button>
-        </form>
+          <button form="submission" type="submit" formaction="/submit/from-url" class="button-secondary">Заполнить по ссылке</button>
+          <p class="field-help" id="extraction-status" role="status" hidden>Обрабатываем публикацию…</p>
+        </div>
       </section>` : ''}
     </div>
+    <script src="/forms.js" defer></script>
   `, 'submit', 'submission-page');
 }
 
@@ -444,15 +475,20 @@ function reviewList(title, items) {
     : '';
 }
 
-export function adminPage(rows, csrf) {
+export function adminPage(rows, csrf, feedback = null) {
   const csrfInput = `<input type="hidden" name="csrf" value="${escapeHtml(csrf)}">`;
   const reviewItems = rows.map(row => {
     const pending = row.status === 'PENDING';
-    const publishable = pending && readSubmission(row).errors.length === 0;
+    const publishable = pending && !feedback?.dirty && row.review_id && readSubmission(row).errors.length === 0;
+    const prefix = 'request-' + row.id;
+    const formId = prefix + '-form';
+    const stale = feedback?.stale;
+    const source = webUrl(row.reference);
+    const canEdit = pending && !stale;
     const revision = `${csrfInput}<input type="hidden" name="revision" value="${escapeHtml(row.revision)}">`;
     const action = `/admin/submissions/${escapeHtml(row.id)}`;
-    return `<article class="review">
-      <details class="review-entry"${pending ? ' open' : ''}>
+    return `<article class="review" id="${prefix}">
+      <details class="review-entry"${pending || feedback ? ' open' : ''}>
         <summary>
           <span class="review-title"><strong>${escapeHtml(row.substance_name)}</strong>
           <span class="review-context">${showValue(row.organism_name)} · ${showValue(row.radiation_type)}</span></span>
@@ -460,9 +496,13 @@ export function adminPage(rows, csrf) {
         </summary>
         <div class="review-content">
           <div>
-            ${pending ? `<form class="entry-form" method="post" action="${action}/update">
-              ${revision}${entryFields(row)}
-              <button type="submit" class="button-secondary">Сохранить и перепроверить</button>
+            ${pending || feedback ? `<form id="${formId}" class="entry-form" method="post" action="${action}/update" novalidate>
+              ${revision}
+              ${stale ? '<p>Ваш ввод из предыдущей редакции</p>' : ''}
+              <fieldset class="review-fields"${canEdit ? '' : ' disabled'}>
+                ${entryFields(feedback?.values ?? row, { prefix, fieldErrors: feedback?.fieldErrors })}
+              </fieldset>
+              ${canEdit ? '<button type="submit" class="button-secondary">Сохранить и перепроверить</button>' : ''}
             </form>` : `<dl class="facts">
               ${fact('FID', showValue(row.fid), 'measure')}
               ${fact('LD₅₀', showValue(row.ld50_mgkg, 'мг/кг'), 'measure')}
@@ -472,22 +512,25 @@ export function adminPage(rows, csrf) {
             </dl>`}
           </div>
           <section class="review-side">
-            <h3>Проверка</h3>
+            <h3>Проверка редакции ${escapeHtml(row.revision)}</h3>
+            ${source && pending ? `<p>${externalLink(source, 'Открыть источник')} <span class="field-help">Сохранённая ссылка редакции ${escapeHtml(row.revision)}</span></p>` : ''}
             <p><strong>${escapeHtml(decisions[row.ai_decision] || 'Нет заключения Ollama')}</strong></p>
             ${hasValue(row.ai_confidence) ? `<p class="page-note">Уверенность модели: ${showValue(row.ai_confidence)}</p>` : ''}
             ${row.ai_summary ? `<p>${escapeHtml(row.ai_summary)}</p>` : ''}
             ${reviewList('Замечания', row.ai_issues)}
             ${reviewList('Фрагменты источника', row.ai_evidence)}
             ${row.rejection_reason ? `<div class="review-note"><h4>Причина отклонения</h4><p>${escapeHtml(row.rejection_reason)}</p></div>` : ''}
-            ${pending ? `
-              ${publishable ? '' : '<p class="notice notice-error">Проверьте поля заявки перед публикацией.</p>'}
-              <form method="post" action="${action}/approve">
-                ${revision}<button type="submit"${publishable ? '' : ' disabled'}>Опубликовать</button>
-              </form>
-              <form class="entry-form rejection-form" method="post" action="${action}/reject">
-                ${revision}<label>Причина отклонения<input name="reason" maxlength="2000"></label>
-                <button type="submit" class="button-danger">Отклонить</button>
-              </form>` : ''}
+            ${canEdit ? `
+              <p class="page-note" role="status" data-revision-note="${formId}">${feedback ? 'Перед публикацией сохраните и перепроверьте поля.' : publishable
+                ? 'К публикации доступна сохранённая редакция ' + escapeHtml(row.revision) + '.'
+                : 'Для публикации сохраните поля и дождитесь проверки этой редакции.'}</p>
+              <button form="${formId}" type="submit" formaction="${action}/approve"${publishable ? '' : ' disabled'}>Опубликовать редакцию ${escapeHtml(row.revision)}</button>
+              <div class="entry-form rejection-form">
+                <label for="${prefix}-reason">Причина отклонения</label>
+                <input form="${formId}" id="${prefix}-reason" name="reason" maxlength="2000" value="${escapeHtml(feedback?.values?.reason ?? '')}"${feedback?.fieldErrors?.reason ? ` aria-invalid="true" aria-describedby="${prefix}-reason-error"` : ''}>
+                ${fieldMessage(prefix + '-reason', feedback?.fieldErrors?.reason)}
+                <button form="${formId}" type="submit" formaction="${action}/reject" class="button-danger">Отклонить</button>
+              </div>` : ''}
           </section>
         </div>
       </details>
@@ -495,9 +538,11 @@ export function adminPage(rows, csrf) {
   }).join('');
   return layout('Модерация', `
     <header class="page-heading moderation-heading">
-      <div><h1>Модерация</h1><p class="page-note">${rows.filter(row => row.status === 'PENDING').length} на проверке · ${rows.length} в списке</p></div>
+      <div><h1>Модерация</h1>${feedback ? `<p><a href="/admin/submissions#request-${escapeHtml(rows[0]?.id)}">Открыть сохранённую заявку в очереди</a></p>` : `<p class="page-note">${rows.filter(row => row.status === 'PENDING').length} на проверке · ${rows.length} в списке</p>`}</div>
       <form method="post" action="/admin/logout">${csrfInput}<button type="submit" class="button-secondary">Выйти</button></form>
     </header>
+    ${feedback ? formNotice(feedback.message, feedback.fieldErrors, 'request-' + rows[0]?.id) : ''}
     <div class="review-list">${reviewItems || '<div class="empty-state">Заявок пока нет.</div>'}</div>
+    <script src="/forms.js" defer></script>
   `, 'moderation');
 }

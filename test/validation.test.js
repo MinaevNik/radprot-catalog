@@ -12,7 +12,8 @@ const submission = {
 test('preserves decimal values and distinguishes missing and invalid measurements', () => {
   const accepted = readSubmission({ ...submission, fid: '1,25' });
   assert.deepEqual(accepted.errors, []);
-  assert.equal(accepted.values.fid, 1.25);
+  assert.equal(accepted.values.fid, '1.25');
+  assert.equal(readSubmission({ ...submission, fid: '1.1234567890123456789' }).values.fid, '1.1234567890123456789');
   assert.equal(accepted.values.ld50_mgkg, null);
   for (const fid of ['0', '-1', 'NaN', '0x2', ['1']]) {
     assert.equal(readSubmission({ ...submission, fid }).errors.length, 1);

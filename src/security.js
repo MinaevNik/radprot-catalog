@@ -20,7 +20,7 @@ export function requireSameOrigin(req, res, next) {
   next();
 }
 
-export function rateLimit({ limit, windowMs }) {
+export function rateLimit({ limit, windowMs, onLimit }) {
   const attempts = new Map();
   let nextCleanup = 0;
   return (req, res, next) => {
@@ -39,6 +39,7 @@ export function rateLimit({ limit, windowMs }) {
     }
     if (attempt.count >= limit) {
       res.set('Retry-After', String(Math.ceil((attempt.until - now) / 1000)));
+      if (onLimit) return onLimit(req, res);
       return res.status(429).send('Слишком много запросов. Попробуйте позже.');
     }
     attempt.count++;

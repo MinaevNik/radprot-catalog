@@ -607,6 +607,14 @@ summary { cursor: pointer; }
 .group-caption { margin-bottom: 10px; color: var(--muted); font-size: .82rem; }
 .entry-group > .form-row + .form-row, .entry-group > label { margin-top: 13px; }
 .entry-field { min-width: 0; }
+.entry-field > label { margin-bottom: 5px; }
+.entry-group > .entry-field { margin-top: 13px; }
+.entry-form [aria-invalid="true"] { border-color: var(--error); }
+.field-error { margin-top: 5px; color: var(--error); font-size: .87rem; }
+.manual-form button[hidden] { display: none; }
+.review-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.review-fields > .entry-group + .entry-group { margin-top: 15px; }
+.review-side > button { justify-self: start; }
 .field-help { margin-top: 5px; color: var(--muted); font-size: .81rem; line-height: 1.4; }
 .entry-form button { justify-self: start; margin-top: 3px; }
 .form-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 14px; }

@@ -12,8 +12,9 @@ const testUrl = process.env.RADPROT_TEST_DATABASE_URL;
 
 test('legacy data survives migrations and simultaneous approvals publish once', { skip: !testUrl }, async t => {
   const target = new URL(testUrl);
-  assert.ok(['localhost', '127.0.0.1'].includes(target.hostname) && target.pathname === '/radprot_workbench',
-    'Integration tests require the isolated local radprot_workbench database');
+  assert.ok(['localhost', '127.0.0.1'].includes(target.hostname) && (target.pathname === '/radprot_workbench'
+    || (target.port === '55473' && /^\/radprot_formsqa_\d+_\d+$/.test(target.pathname))),
+    'Integration tests require an isolated local test database');
   const admin = new pg.Pool({ connectionString: testUrl });
   const schema = 'test_' + randomBytes(6).toString('hex');
   await admin.query('CREATE SCHEMA ' + schema);
@@ -36,7 +37,16 @@ test('legacy data survives migrations and simultaneous approvals publish once', 
   const app = createApp({
     database: db,
     moderator: { username: 'test-moderator', passwordHash: await hashPassword(password) },
-    review: submission => reviewed.push(submission.revision),
+    enabled: () => true,
+    extract: async reference => ({
+      substance_name: 'Из публикации', organism_name: reference.endsWith('/124/') ? '' : 'Модель А', radiation_type: 'Гамма',
+      reference, fid: 1.1, notes: 'Исходный комментарий',
+    }),
+    review: async submission => {
+      reviewed.push(submission.revision);
+      await db.query(`INSERT INTO ai_reviews (experiment_request_id, submission_revision, decision)
+        VALUES ($1,$2,'needs_human_review')`, [submission.id, submission.revision]);
+    },
   });
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -60,29 +70,79 @@ test('legacy data survives migrations and simultaneous approvals publish once', 
   assert.equal((await post('/admin/logout', { csrf }, cookie, 'https://example.org')).status, 403);
   const submission = {
     substance_name: 'Вещество А', organism_name: 'Модель А', radiation_type: 'Гамма',
-    reference: 'https://pubmed.ncbi.nlm.nih.gov/123/', fid: '1,25',
+    reference: 'https://pubmed.ncbi.nlm.nih.gov/123/', fid: '1.1',
+    notes: '', clearance: '', protector_dose: '', half_life_hours: '', ld50_mgkg: '',
   };
-  assert.equal((await post('/submit', { ...submission, fid: '-1' })).status, 400);
+  await t.test('extraction previews complete and partial drafts without enqueuing or losing manual edits', async () => {
+    const manual = { publication_url: submission.reference, substance_name: 'Ручной ввод', notes: 'Моя правка' };
+    const preview = await post('/submit/from-url', manual);
+    assert.equal(preview.status, 200);
+    const html = await preview.text();
+    assert.match(html, /Черновик заявки/);
+    assert.match(html, /value="Ручной ввод"/);
+    assert.match(html, /value="Модель А"/);
+    assert.match(html, /Моя правка<\/textarea>/);
+    const partial = await post('/submit/from-url', { ...manual, publication_url: 'https://pubmed.ncbi.nlm.nih.gov/124/',
+      fid: '1,ошибка', notes: '', draft_fields: 'notes' });
+    assert.equal(partial.status, 200);
+    const partialHtml = await partial.text();
+    assert.match(partialHtml, /value="1,ошибка"/);
+    assert.match(partialHtml, /name="organism_name" aria-invalid="true"/);
+    assert.doesNotMatch(partialHtml, /Исходный комментарий/);
+    const invalid = await post('/submit/from-url', { ...manual, publication_url: 'https://example.org/paper' });
+    assert.equal(invalid.status, 400);
+    assert.match(await invalid.text(), /value="Ручной ввод"/);
+    const limited = await post('/submit/from-url', manual);
+    assert.equal(limited.status, 429);
+    assert.match(await limited.text(), /Моя правка/);
+    assert.deepEqual(reviewed, []);
+    assert.equal((await db.query('SELECT count(*)::int n FROM experiment_requests')).rows[0].n, 0);
+  });
+  const bad = await post('/submit', { ...submission, fid: '-1' });
+  assert.equal(bad.status, 400);
+  const invalidHtml = await bad.text();
+  assert.match(invalidHtml, /name="fid" aria-invalid="true" aria-describedby="entry-fid-help entry-fid-error"[^>]*value="-1"/);
+  assert.match(invalidHtml, /id="entry-fid-error"/);
   assert.equal((await post('/submit', submission)).headers.get('location'), '/submit/thanks');
   assert.equal((await post('/admin/submissions/1/approve', {}, cookie)).status, 403);
-  assert.equal((await post('/admin/submissions/1/update', { ...submission, csrf, revision: '1' }, cookie)).status, 303);
-  assert.equal((await post('/admin/submissions/1/approve', { csrf, revision: '1' }, cookie)).status, 409);
+  await t.test('editing FID 1.1 to 1.2 cannot publish the saved 1.1', async () => {
+    const changed = { ...submission, fid: '1.2', csrf, revision: '1' };
+    const queue = await get('/admin/submissions', cookie).then(res => res.text());
+    assert.match(queue, /<form id="request-1-form"[^>]*action="\/admin\/submissions\/1\/update"/);
+    assert.match(queue, /<button form="request-1-form"[^>]*formaction="\/admin\/submissions\/1\/approve"/);
+    const blocked = await post('/admin/submissions/1/approve', changed, cookie);
+    assert.equal(blocked.status, 409);
+    const feedback = await blocked.text();
+    assert.match(feedback, /несохранённые изменения/);
+    assert.match(feedback, /value="1.2"/);
+    assert.equal((await db.query('SELECT fid FROM experiment_requests WHERE id=1')).rows[0].fid, '1.1');
+    assert.equal((await db.query('SELECT count(*)::int n FROM experiments WHERE request_id=1')).rows[0].n, 0);
+    const invalid = await post('/admin/submissions/1/update', { ...changed, fid: '1,xyz' }, cookie);
+    assert.equal(invalid.status, 400);
+    assert.match(await invalid.text(), /name="fid" aria-invalid="true"[^>]*value="1,xyz"/);
+    assert.equal((await post('/admin/submissions/1/update', changed, cookie)).status, 303);
+  });
+  assert.equal((await post('/admin/submissions/1/approve', { ...submission, csrf, revision: '1' }, cookie)).status, 409);
   const updatedPage = await get('/admin/submissions', cookie).then(res => res.text());
   const revision = updatedPage.match(/name="revision" value="([^"]+)"/)[1];
   assert.equal(revision, '2');
-
+  const approved = { ...submission, fid: '1.2', csrf, revision };
+  // A review for revision 1 must not unlock revision 2 during rechecking.
+  await db.query('DELETE FROM ai_reviews WHERE experiment_request_id=1 AND submission_revision=2');
+  assert.equal((await post('/admin/submissions/1/approve', approved, cookie)).status, 409);
+  await db.query("INSERT INTO ai_reviews (experiment_request_id, submission_revision, decision) VALUES (1,2,'needs_human_review')");
   const approvals = await Promise.all([
-    post('/admin/submissions/1/approve', { csrf, revision }, cookie),
-    post('/admin/submissions/1/approve', { csrf, revision }, cookie),
+    post('/admin/submissions/1/approve', approved, cookie),
+    post('/admin/submissions/1/approve', approved, cookie),
   ]);
   assert.deepEqual(approvals.map(response => response.status).sort(), [303, 409]);
-  assert.equal((await post('/admin/submissions/1/reject', { csrf, revision }, cookie)).status, 409);
-  assert.equal((await post('/admin/submissions/1/update', { ...submission, csrf, revision }, cookie)).status, 409);
+  assert.equal((await post('/admin/submissions/1/reject', approved, cookie)).status, 409);
+  assert.equal((await post('/admin/submissions/1/update', approved, cookie)).status, 409);
   assert.deepEqual(reviewed, [1, 2]);
   const requests = await db.query('SELECT status, moderated_by FROM experiment_requests');
   assert.deepEqual(requests.rows, [{ status: 'APPROVED', moderated_by: 'test-moderator' }]);
   const published = await db.query('SELECT request_id, fid FROM experiments ORDER BY id');
-  assert.deepEqual(published.rows, [{ request_id: null, fid: null }, { request_id: '1', fid: '1.25' }]);
+  assert.deepEqual(published.rows, [{ request_id: null, fid: null }, { request_id: '1', fid: '1.2' }]);
   await db.query('INSERT INTO experiments (substance_id) SELECT 1 FROM generate_series(1, 40)');
   const query = new URLSearchParams({ q: 'Старое', substance: 'вещество' });
   const firstPage = await get('/?' + query).then(res => res.text());

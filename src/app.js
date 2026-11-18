@@ -3,15 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { pool, query } from './db.js';
 import { createAiReviewForRequest } from './reviews.js';
 import { aiEnabled, extractSubmissionFromUrl, isSupportedSource, SourceError } from './ollama.js';
-import { readSubmission } from './submissions.js';
+import { readSubmission, submissionFields } from './submissions.js';
 import { moderatorAuth, rateLimit, requireSameOrigin } from './security.js';
 import { catalogSort } from './catalog-sort.js';
 import { adminPage, catalogPage, catalogRows, detailPage, experimentPreview, loginPage, submissionThanksPage, submitPage } from './views.js';
 
-const submissionFields = [
-  'substance_name', 'organism_name', 'radiation_type', 'reference', 'fid',
-  'ld50_mgkg', 'half_life_hours', 'clearance', 'protector_dose', 'notes',
-];
 const dictionaries = {
   substances: ['name', true],
   organisms: ['name', false],
@@ -56,6 +52,12 @@ function requireRevision(req, res, next) {
 const publicPath = fileURLToPath(new URL('../public', import.meta.url));
 const handle = route => (req, res, next) => Promise.resolve(route(req, res)).catch(next);
 
+// Compare the posted form with the exact saved revision, including PostgreSQL NUMERIC text.
+function matchesSavedFields(body, row) {
+  return submissionFields.every(name => typeof body[name] === 'string'
+    && body[name].replace(/\r\n/g, '\n') === String(row[name] ?? '').replace(/\r\n/g, '\n'));
+}
+
 export function createApp({
   database = { query, connect: () => pool.connect() },
   review = createAiReviewForRequest,
@@ -66,8 +68,12 @@ export function createApp({
   const app = express();
   const auth = moderatorAuth(moderator);
   const limitedLogin = rateLimit({ limit: 8, windowMs: 10 * 60 * 1000 });
-  const limitedSubmission = rateLimit({ limit: 10, windowMs: 60 * 1000 });
-  const limitedExtraction = rateLimit({ limit: 3, windowMs: 60 * 1000 });
+  function limitedForm(req, res) {
+    return res.status(429).send(submitPage({ values: req.body, publicationUrl: req.body.publication_url,
+      message: 'Слишком много запросов. Подождите немного и повторите с этой формы.', aiAvailable: enabled() }));
+  }
+  const limitedSubmission = rateLimit({ limit: 10, windowMs: 60 * 1000, onLimit: limitedForm });
+  const limitedExtraction = rateLimit({ limit: 3, windowMs: 60 * 1000, onLimit: limitedForm });
   const protectedPost = [auth.requireModerator, requireSameOrigin, auth.requireCsrf];
   const requestPost = [...protectedPost, requestId, requireRevision];
   const run = (sql, values) => database.query(sql, values);
@@ -81,7 +87,7 @@ export function createApp({
     });
     next();
   });
-  app.use(express.urlencoded({ extended: false, limit: '24kb', parameterLimit: 30 }));
+  app.use(express.urlencoded({ extended: false, limit: '160kb', parameterLimit: 30 }));
   app.use(express.static(publicPath));
 
   async function recordReview(request) {
@@ -213,32 +219,44 @@ export function createApp({
   app.get('/submit/thanks', (req, res) => res.send(submissionThanksPage()));
 
   app.post('/submit', requireSameOrigin, limitedSubmission, handle(async (req, res) => {
-    const { values, errors } = readSubmission(req.body);
-    if (errors.length) return res.status(400).send(submitPage({ errors, values, aiAvailable: enabled() }));
+    const { values, errors, fieldErrors } = readSubmission(req.body);
+    if (errors.length) return res.status(400).send(submitPage({ fieldErrors, values: req.body,
+      publicationUrl: req.body.publication_url, message: 'Исправьте отмеченные поля.', aiAvailable: enabled() }));
     await submit(values);
     res.redirect(303, '/submit/thanks');
   }));
 
   app.post('/submit/from-url', requireSameOrigin, limitedExtraction, handle(async (req, res) => {
-    const reference = typeof req.body.reference === 'string' ? req.body.reference.trim() : '';
-    const render = (status, message, values = { reference }) =>
-      res.status(status).send(submitPage({ errors: [message], values, aiAvailable: enabled() }));
-    if (!enabled()) return render(503, 'AI-автозаполнение отключено.');
+    const draft = req.body;
+    // Older clients submitted a standalone URL field called reference.
+    const publicationUrl = draft.publication_url ?? draft.reference ?? '';
+    const reference = typeof publicationUrl === 'string' ? publicationUrl.trim() : '';
+    const render = (status, extractionError) => res.status(status).send(submitPage({
+      values: draft, publicationUrl, extractionError, aiAvailable: true,
+    }));
+    if (!enabled()) return render(503, 'Автозаполнение отключено. Можно продолжить ручной ввод.');
     if (!isSupportedSource(reference)) return render(400, 'Укажите HTTPS-ссылку на PubMed, PMC или NCBI.');
+    if (typeof draft.reference === 'string' && draft.reference.trim() && draft.reference.trim() !== reference) {
+      return render(409, 'В черновике указан другой источник. Сверьте обе ссылки перед заполнением.');
+    }
     let result;
     try {
       result = await extract(reference);
     } catch (error) {
       if (error instanceof SourceError) return render(422, error.message);
       console.error('Ошибка извлечения', error.code || error.name);
-      return render(502, 'Не удалось обработать источник. Проверьте источник и Ollama или заполните заявку вручную.');
+      return render(502, 'Не удалось обработать источник. Попробуйте ещё раз или продолжите ручной ввод.');
     }
-    const { values, errors } = readSubmission({ ...result, reference });
-    if (errors.length) {
-      return render(422, 'Автозаполнение не нашло все обязательные данные. Проверьте и дополните поля.', values);
+    const merged = { ...draft };
+    const previouslyFilled = new Set(String(draft.draft_fields ?? '').split(','));
+    for (const name of submissionFields) {
+      if (!previouslyFilled.has(name) && (merged[name] == null || merged[name] === '')) {
+        merged[name] = name === 'reference' ? reference : result[name];
+      }
     }
-    await submit(values);
-    res.redirect(303, '/submit/thanks');
+    const { errors, fieldErrors } = readSubmission(merged);
+    res.send(submitPage({ values: merged, publicationUrl, draft: true, aiAvailable: true, fieldErrors,
+      message: errors.length ? 'Дополните или исправьте отмеченные поля черновика.' : '' }));
   }));
 
   app.get('/admin/login', (req, res) => {
@@ -256,9 +274,9 @@ export function createApp({
     res.redirect(303, '/admin/login');
   });
 
-  app.get('/admin/submissions', auth.requireModerator, handle(async (req, res) => {
+  async function reviewRows(id) {
     const result = await run(`
-      SELECT er.*, ar.decision AS ai_decision, ar.summary AS ai_summary,
+      SELECT er.*, ar.id AS review_id, ar.decision AS ai_decision, ar.summary AS ai_summary,
              ar.confidence AS ai_confidence, ar.issues AS ai_issues, ar.evidence AS ai_evidence
       FROM experiment_requests er
       LEFT JOIN LATERAL (
@@ -266,10 +284,25 @@ export function createApp({
           AND submission_revision = er.revision
         ORDER BY created_at DESC, id DESC LIMIT 1
       ) ar ON true
+      ${id ? 'WHERE er.id = $1' : ''}
       ORDER BY (er.status = 'PENDING') DESC, er.created_at DESC, er.id DESC
       LIMIT 100
-    `);
-    res.send(adminPage(result.rows, req.moderator.csrf));
+    `, id ? [id] : []);
+    return result.rows;
+  }
+
+  async function reviewProblem(req, res, status, message, fieldErrors = {}) {
+    const rows = await reviewRows(req.params.id);
+    if (!rows.length) return res.status(404).send('Заявка не найдена.');
+    const stale = rows[0].status !== 'PENDING' || String(rows[0].revision) !== req.body.revision;
+    return res.status(stale ? 409 : status).send(adminPage(rows, req.moderator.csrf, {
+      values: req.body, fieldErrors, stale, dirty: !matchesSavedFields(req.body, rows[0]),
+      message: stale ? 'Эта редакция уже изменена или обработана. Ваш ввод приведён ниже. Откройте сохранённую заявку для сверки.' : message,
+    }));
+  }
+
+  app.get('/admin/submissions', auth.requireModerator, handle(async (req, res) => {
+    res.send(adminPage(await reviewRows(), req.moderator.csrf));
   }));
 
   app.post('/admin/submissions/:id/approve', ...requestPost, handle(async (req, res) => {
@@ -280,23 +313,35 @@ export function createApp({
       const request = found.rows[0];
       if (!request || request.status !== 'PENDING' || String(request.revision) !== req.body.revision) {
         await client.query('ROLLBACK');
-        return res.status(request ? 409 : 404).send(request ? 'Заявка уже изменена или обработана.' : 'Заявка не найдена.');
+        return reviewProblem(req, res, 409, 'Откройте актуальную редакцию.');
       }
-      const { values, errors } = readSubmission(request);
+      const { errors, fieldErrors } = readSubmission(req.body);
       if (errors.length) {
         await client.query('ROLLBACK');
-        return res.status(400).type('text').send(errors.join(' '));
+        return reviewProblem(req, res, 400, 'Исправьте отмеченные поля и сохраните редакцию.', fieldErrors);
       }
-      const substance = await findOrCreate(client, 'substances', values.substance_name);
-      const organism = await findOrCreate(client, 'organisms', values.organism_name);
-      const radiation = await findOrCreate(client, 'radiation_types', values.radiation_type);
-      const reference = await findOrCreate(client, 'citations', values.reference);
+      if (!matchesSavedFields(req.body, request)) {
+        await client.query('ROLLBACK');
+        return reviewProblem(req, res, 409, 'Есть несохранённые изменения. Нажмите «Сохранить и перепроверить», затем проверьте новую редакцию.');
+      }
+      const checked = await client.query(
+        'SELECT 1 FROM ai_reviews WHERE experiment_request_id = $1 AND submission_revision = $2 LIMIT 1',
+        [request.id, request.revision]
+      );
+      if (!checked.rowCount) {
+        await client.query('ROLLBACK');
+        return reviewProblem(req, res, 409, 'Заключение для этой редакции ещё не сохранено. Дождитесь проверки или повторите её.');
+      }
+      const substance = await findOrCreate(client, 'substances', request.substance_name);
+      const organism = await findOrCreate(client, 'organisms', request.organism_name);
+      const radiation = await findOrCreate(client, 'radiation_types', request.radiation_type);
+      const reference = await findOrCreate(client, 'citations', request.reference);
       await client.query(`
         INSERT INTO experiments
           (substance_id, organism_id, radiation_type_id, reference_id, fid,
            ld50_mgkg, half_life_hours, clearance, protector_dose, notes, request_id)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-      `, [substance, organism, radiation, reference, ...submissionFields.slice(4).map(field => values[field]), request.id]);
+      `, [substance, organism, radiation, reference, ...submissionFields.slice(4).map(field => request[field]), request.id]);
       await client.query(`
         UPDATE experiment_requests SET status = 'APPROVED', rejection_reason = NULL,
           moderated_by = $2, moderated_at = now() WHERE id = $1
@@ -312,8 +357,8 @@ export function createApp({
   }));
 
   app.post('/admin/submissions/:id/update', ...requestPost, handle(async (req, res) => {
-    const { values, errors } = readSubmission(req.body);
-    if (errors.length) return res.status(400).type('text').send(errors.join(' '));
+    const { values, errors, fieldErrors } = readSubmission(req.body);
+    if (errors.length) return reviewProblem(req, res, 400, 'Исправьте отмеченные поля.', fieldErrors);
     const result = await run(`
       UPDATE experiment_requests SET substance_name = $2, organism_name = $3,
         radiation_type = $4, reference = $5, fid = $6, ld50_mgkg = $7,
@@ -322,20 +367,27 @@ export function createApp({
       WHERE id = $1 AND status = 'PENDING' AND revision = $12
       RETURNING *
     `, [req.params.id, ...submissionFields.map(field => values[field]), req.body.revision]);
-    if (!result.rowCount) return res.status(409).send('Заявка отсутствует, уже изменена или обработана.');
+    if (!result.rowCount) return reviewProblem(req, res, 409, 'Откройте актуальную редакцию.');
     await recordReview(result.rows[0]);
-    res.redirect(303, '/admin/submissions');
+    res.redirect(303, '/admin/submissions#request-' + req.params.id);
   }));
 
   app.post('/admin/submissions/:id/reject', ...requestPost, handle(async (req, res) => {
     const reason = typeof req.body.reason === 'string' ? req.body.reason.trim() : '';
-    if (reason.length > 2000 || reason.includes('\0')) return res.status(400).send('Неверный формат причины отклонения.');
+    if (reason.length > 2000 || reason.includes('\0')) {
+      return reviewProblem(req, res, 400, 'Исправьте причину отклонения.', { reason: 'Введите причину длиной до 2000 символов.' });
+    }
+    const [current] = await reviewRows(req.params.id);
+    if (!current || current.status !== 'PENDING' || String(current.revision) !== req.body.revision
+        || !matchesSavedFields(req.body, current)) {
+      return reviewProblem(req, res, 409, 'Перед решением сохраните изменённые поля заявки.');
+    }
     const result = await run(`
       UPDATE experiment_requests SET status = 'REJECTED', rejection_reason = $2,
         moderated_by = $3, moderated_at = now()
       WHERE id = $1 AND status = 'PENDING' AND revision = $4
     `, [req.params.id, reason || null, req.moderator.username, req.body.revision]);
-    if (!result.rowCount) return res.status(409).send('Заявка отсутствует, уже изменена или обработана.');
+    if (!result.rowCount) return reviewProblem(req, res, 409, 'Откройте актуальную редакцию.');
     res.redirect(303, '/admin/submissions');
   }));
 
