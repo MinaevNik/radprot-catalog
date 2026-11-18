@@ -17,6 +17,10 @@ function showValue(value, unit = '') {
     : '<span class="missing"><span aria-hidden="true">—</span><span class="visually-hidden">Нет данных</span></span>';
 }
 
+function radiationValue(value) {
+  return showValue(value).replace(/\(X-ray\)/gi, '<span class="radiation-term">$&</span>');
+}
+
 function citationParts(value) {
   return hasValue(value) ? String(value).trim().split(/\s+\+\s+/) : [];
 }
@@ -33,6 +37,7 @@ function sourceName(url) {
     'radiation-research.kglmeridian.com': 'Radiation Research',
   };
   const domain = url.hostname.replace(/^www\./, '');
+  if (domain.endsWith('.cloudfront.net')) return 'CloudFront';
   return names[domain] || domain;
 }
 
@@ -75,7 +80,7 @@ const navItems = [
   ['moderation', '/admin/submissions', 'Модерация'],
 ];
 
-export function layout(title, body, current) {
+export function layout(title, body, current, pageClass = '') {
   return `<!doctype html>
 <html lang="ru">
 <head>
@@ -85,7 +90,7 @@ export function layout(title, body, current) {
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
+<body${pageClass ? ` class="${pageClass}"` : ''}>
   <a href="#main-content" class="skip-link">Перейти к содержанию</a>
   <header class="topbar">
     <div class="site-width topbar-inner">
@@ -119,7 +124,7 @@ export function catalogRows(rows) {
     <tr class="experiment-row" role="row">
       <th class="compound-cell" scope="row" role="rowheader"><a href="/radioprotectors/${escapeHtml(row.id)}" data-experiment-id="${escapeHtml(row.id)}">${escapeHtml(row.substance_name || 'Вещество не указано')}</a></th>
       ${tableCell('Модель', showValue(row.organism_name), 'model-cell')}
-      ${tableCell('Излучение', showValue(row.radiation_name), 'radiation-cell')}
+      ${tableCell('Излучение', radiationValue(row.radiation_name), 'radiation-cell')}
       ${tableCell('Доза вещества', showValue(row.protector_dose), 'dose-cell')}
       ${tableCell('FID', showValue(row.fid), 'number-cell')}
       ${tableCell('LD₅₀, мг/кг', showValue(row.ld50_mgkg), 'number-cell')}
@@ -245,30 +250,28 @@ export function catalogPage({ rows, filters, sort, stats, facets, page, pageSize
         ${hasNext ? `<a class="button button-secondary feed-more" href="${escapeHtml(catalogUrl({ number: page + 1 }))}">Показать ещё</a>` : ''}
       </div>` : ''}
     </section>
-    <dialog class="experiment-drawer" aria-labelledby="drawer-title">
-      <div class="drawer-panel">
-        <header class="drawer-header">
-          <div>
-            <p class="drawer-context" id="drawer-context"></p>
-            <h2 id="drawer-title">Эксперимент</h2>
-          </div>
-          <button class="button-secondary drawer-close" type="button" aria-label="Закрыть быстрый просмотр" autofocus><span aria-hidden="true">×</span></button>
-        </header>
-        <div class="drawer-scroll">
-          <p class="drawer-status" role="status"></p>
-          <button class="button-secondary drawer-retry" type="button" hidden>Повторить загрузку</button>
-          <div class="drawer-data"></div>
+    <dialog class="experiment-preview" aria-labelledby="preview-title">
+      <header class="preview-header">
+        <div>
+          <h2 id="preview-title">Эксперимент</h2>
+          <p class="preview-context" id="preview-context"></p>
         </div>
-        <footer class="drawer-footer">
-          <a class="button" id="drawer-full">Полная страница</a>
-          <button class="button-secondary drawer-copy" type="button">Копировать ссылку</button>
-          <input class="drawer-copy-url" aria-label="Прямая ссылка на эксперимент" type="url" readonly hidden>
-          <p class="drawer-copy-status" role="status"></p>
-        </footer>
+        <button class="button-secondary preview-close" type="button" aria-label="Закрыть быстрый просмотр" autofocus><span aria-hidden="true">×</span></button>
+      </header>
+      <div class="preview-scroll" role="region" aria-label="Данные эксперимента" tabindex="0">
+        <p class="preview-status" role="status"></p>
+        <button class="button-secondary preview-retry" type="button" hidden>Повторить загрузку</button>
+        <div class="preview-data"></div>
       </div>
+      <footer class="preview-footer">
+        <a class="button" id="preview-full">Полная страница</a>
+        <button class="button-secondary preview-copy" type="button">Копировать ссылку</button>
+        <input class="preview-copy-url" aria-label="Прямая ссылка на эксперимент" type="url" readonly hidden>
+        <p class="preview-copy-status" role="status"></p>
+      </footer>
     </dialog>
     <script src="/catalog.js" defer></script>
-  `, 'catalog');
+  `, 'catalog', 'catalog-page');
 }
 
 function fact(label, html, className = '') {
@@ -282,7 +285,7 @@ function experimentSections(row, heading = 'h2') {
         <${heading}>Условия эксперимента</${heading}>
         <dl class="facts">
           ${fact('Модель', showValue(row.organism_name))}
-          ${fact('Излучение', showValue(row.radiation_name))}
+          ${fact('Излучение', radiationValue(row.radiation_name))}
           ${fact('Доза вещества', showValue(row.protector_dose))}
         </dl>
       </section>
@@ -291,7 +294,7 @@ function experimentSections(row, heading = 'h2') {
         <dl class="facts">
           ${fact('FID', showValue(row.fid), 'measure')}
           ${fact('LD₅₀', showValue(row.ld50_mgkg, 'мг/кг'), 'measure')}
-          ${fact('Период полувыведения, T½', showValue(row.half_life_hours, 'ч'), 'measure')}
+          ${fact('Период полувыведения,&nbsp;T½', showValue(row.half_life_hours, 'ч'), 'measure')}
           ${fact('Категория клиренса', showValue(row.clearance))}
         </dl>
       </section>
@@ -312,14 +315,14 @@ export function experimentPreview(row, related) {
   return {
     title: row.substance_name || 'Вещество не указано',
     html: `
-      ${related.length > 1 ? `<label class="drawer-switch">Экспериментальная запись
-        <select class="drawer-select">${related.map(item => {
+      ${related.length > 1 ? `<label class="preview-switch">Экспериментальная запись
+        <select class="preview-select">${related.map(item => {
           const label = [`№ ${item.id}`, ...[item.organism_name, item.protector_dose].filter(hasValue)].join(' · ');
           return `<option value="${escapeHtml(item.id)}"${item.id === row.id ? ' selected' : ''}>${escapeHtml(label)}</option>`;
         }).join('')}</select>
       </label>` : ''}
-      ${hasValue(row.substance_description) ? `<p class="drawer-description">${escapeHtml(row.substance_description)}</p>` : ''}
       ${experimentSections(row, 'h3')}
+      ${hasValue(row.substance_description) ? `<section class="source-section"><h3>Описание соединения</h3><p class="notes">${escapeHtml(row.substance_description)}</p></section>` : ''}
     `,
   };
 }
@@ -401,7 +404,7 @@ export function submitPage({ errors = [], values = {}, aiAvailable = false } = {
         </form>
       </section>` : ''}
     </div>
-  `, 'submit');
+  `, 'submit', 'submission-page');
 }
 
 export function submissionThanksPage() {

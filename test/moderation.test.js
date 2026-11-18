@@ -148,7 +148,7 @@ test('legacy data survives migrations and simultaneous approvals publish once', 
   assert.match(preview.html, /Нет данных/);
   const sourcePreview = await get('/radioprotectors/2?preview=1').then(res => res.json());
   assert.match(sourcePreview.html, /PMID 123/);
-  assert.doesNotMatch(sourcePreview.html, /drawer-select/);
+  assert.doesNotMatch(sourcePreview.html, /preview-select/);
   assert.equal((await get('/radioprotectors/999999?preview=1')).status, 404);
   assert.equal((await post('/admin/logout', { csrf }, cookie)).status, 303);
   assert.equal((await get('/admin/submissions', cookie)).status, 302);

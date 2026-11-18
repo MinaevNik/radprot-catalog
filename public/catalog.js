@@ -11,18 +11,18 @@
   let automaticLoadPaused = false;
   let restoring = true;
 
-  const drawer = document.querySelector('.experiment-drawer');
-  const title = drawer.querySelector('#drawer-title');
-  const context = drawer.querySelector('#drawer-context');
-  const closeButton = drawer.querySelector('.drawer-close');
-  const scrollArea = drawer.querySelector('.drawer-scroll');
-  const status = drawer.querySelector('.drawer-status');
-  const data = drawer.querySelector('.drawer-data');
-  const full = drawer.querySelector('#drawer-full');
-  const retry = drawer.querySelector('.drawer-retry');
-  const copy = drawer.querySelector('.drawer-copy');
-  const copyUrl = drawer.querySelector('.drawer-copy-url');
-  const copyStatus = drawer.querySelector('.drawer-copy-status');
+  const preview = document.querySelector('.experiment-preview');
+  const title = preview.querySelector('#preview-title');
+  const context = preview.querySelector('#preview-context');
+  const closeButton = preview.querySelector('.preview-close');
+  const scrollArea = preview.querySelector('.preview-scroll');
+  const status = preview.querySelector('.preview-status');
+  const data = preview.querySelector('.preview-data');
+  const full = preview.querySelector('#preview-full');
+  const retry = preview.querySelector('.preview-retry');
+  const copy = preview.querySelector('.preview-copy');
+  const copyUrl = preview.querySelector('.preview-copy-url');
+  const copyStatus = preview.querySelector('.preview-copy-status');
   let currentId;
   let triggerId;
   let backgroundScroll = 0;
@@ -33,6 +33,7 @@
   const rowLink = id => tableBody?.querySelector(`[data-experiment-id="${id}"]`);
   const hashId = () => location.hash.match(/^#experiment-([1-9]\d{0,18})$/)?.[1];
   const catalogUrl = () => location.pathname + location.search;
+  const previewHistory = () => history.state?.radprotPreview || history.state?.radprotDrawer;
 
   async function fetchJson(url, options) {
     const response = await fetch(url, options);
@@ -42,7 +43,7 @@
 
   function rememberPosition() {
     if (restoring) return;
-    const scroll = drawer.open ? backgroundScroll : window.scrollY;
+    const scroll = preview.open ? backgroundScroll : window.scrollY;
     history.replaceState({ ...history.state, radprotCatalog: { batch, scroll } }, '');
   }
 
@@ -90,11 +91,11 @@
   async function showExperiment(id, restoreSelector = false) {
     context.textContent = `Эксперимент № ${id}`;
     title.textContent = rowLink(id)?.textContent || 'Быстрый просмотр';
-    if (!drawer.open) {
+    if (!preview.open) {
       backgroundScroll = window.scrollY;
-      triggerId = history.state?.radprotDrawer?.trigger || id;
+      triggerId = previewHistory()?.trigger || id;
       document.body.style.paddingInlineEnd = `${window.innerWidth - document.documentElement.clientWidth}px`;
-      drawer.showModal();
+      preview.showModal();
     }
     currentId = id;
     previewRequest?.abort();
@@ -115,7 +116,7 @@
       data.innerHTML = result.html;
       status.textContent = '';
       if (restoreSelector && document.activeElement === closeButton) {
-        data.querySelector('.drawer-select')?.focus({ preventScroll: true });
+        data.querySelector('.preview-select')?.focus({ preventScroll: true });
       }
     } catch {
       if (request.signal.aborted) return;
@@ -124,14 +125,14 @@
     }
   }
 
-  function syncDrawer() {
+  function syncPreview() {
     const id = hashId();
     closing = false;
     if (id) {
-      if (!drawer.open || id !== currentId) void showExperiment(id);
-    } else if (drawer.open) {
+      if (!preview.open || id !== currentId) void showExperiment(id);
+    } else if (preview.open) {
       previewRequest?.abort();
-      drawer.close();
+      preview.close();
       document.body.style.removeProperty('padding-inline-end');
       (rowLink(triggerId) || document.querySelector('main')).focus({ preventScroll: true });
       window.scrollTo(0, backgroundScroll);
@@ -140,17 +141,23 @@
 
   function requestClose() {
     if (closing) return;
-    if (history.state?.radprotDrawer) {
+    if (previewHistory()) {
       closing = true;
       history.back();
     } else {
       history.replaceState(history.state, '', catalogUrl());
-      syncDrawer();
+      syncPreview();
     }
   }
 
   function isPlainClick(event) {
     return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+  }
+
+  function clickedBackdrop(event) {
+    if (event.target !== preview) return false;
+    const { left, top, right, bottom } = preview.getBoundingClientRect();
+    return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
   }
 
   async function initialize() {
@@ -160,7 +167,7 @@
     if (saved) window.scrollTo(0, saved.scroll);
     restoring = false;
     if (more && !more.hidden) observer?.observe(more);
-    syncDrawer();
+    syncPreview();
   }
 
   workspace.addEventListener('click', event => {
@@ -170,7 +177,7 @@
     event.preventDefault();
     rememberPosition();
     const id = link.dataset.experimentId;
-    history.pushState({ ...history.state, radprotDrawer: { trigger: id } }, '', `#experiment-${id}`);
+    history.pushState({ ...history.state, radprotPreview: { trigger: id } }, '', `#experiment-${id}`);
     void showExperiment(id);
   });
   more?.addEventListener('click', event => {
@@ -188,17 +195,17 @@
     sortMenu.querySelector('summary').focus();
   });
 
-  drawer.addEventListener('cancel', event => {
+  preview.addEventListener('cancel', event => {
     event.preventDefault();
     requestClose();
   });
-  drawer.addEventListener('pointerdown', event => { pointerOnBackdrop = event.target === drawer; });
-  drawer.addEventListener('click', event => {
-    if (pointerOnBackdrop && event.target === drawer) requestClose();
+  preview.addEventListener('pointerdown', event => { pointerOnBackdrop = clickedBackdrop(event); });
+  preview.addEventListener('click', event => {
+    if (pointerOnBackdrop && clickedBackdrop(event)) requestClose();
   });
-  drawer.addEventListener('keydown', event => {
+  preview.addEventListener('keydown', event => {
     if (event.key !== 'Tab') return;
-    const focusable = Array.from(drawer.querySelectorAll('button, a[href], input, select, summary'))
+    const focusable = Array.from(preview.querySelectorAll('button, a[href], input, select, summary, [tabindex="0"]'))
       .filter(element => !element.disabled && element.getClientRects().length > 0);
     const first = focusable[0];
     const last = focusable.at(-1);
@@ -208,8 +215,8 @@
       (event.shiftKey ? last : first).focus();
     }
   });
-  drawer.addEventListener('change', event => {
-    if (!event.target.matches('.drawer-select')) return;
+  preview.addEventListener('change', event => {
+    if (!event.target.matches('.preview-select')) return;
     const id = event.target.value;
     history.replaceState(history.state, '', `#experiment-${id}`);
     void showExperiment(id, true);
@@ -221,9 +228,9 @@
     const url = full.href;
     try {
       await navigator.clipboard.writeText(url);
-      if (drawer.open && full.href === url) copyStatus.textContent = 'Ссылка скопирована.';
+      if (preview.open && full.href === url) copyStatus.textContent = 'Ссылка скопирована.';
     } catch {
-      if (!drawer.open || full.href !== url) return;
+      if (!preview.open || full.href !== url) return;
       copyUrl.value = url;
       copyUrl.hidden = false;
       copyUrl.select();
@@ -232,6 +239,6 @@
   });
 
   window.addEventListener('pagehide', rememberPosition);
-  window.addEventListener('popstate', () => { if (!restoring) syncDrawer(); });
+  window.addEventListener('popstate', () => { if (!restoring) syncPreview(); });
   void initialize();
 })();
