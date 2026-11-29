@@ -1,0 +1,1876 @@
+{
+  "node": "v24.15.0",
+  "model": "registry.ollama.com/library/qwen3.5:9b-q4_K_M",
+  "independentArchiveSha256": "a4b3a4a147a678217982f7bf4361a691d580823ae65d0975e1b0b7a84cf08e68",
+  "previousHashes": {
+    "src/ollama.js": "33282496DB6A11BC90595B5D2B5F76F1183B88CF63AF3E115646F530472CD12A",
+    "src/experiment-groups.js": "313C49BBECB6AD176B11E122C9BE240D88FED3B48782A65672A74D9649D84052",
+    "src/jats.js": "B5105DDC5D17E49E7472DFF2B230A32945A3F35BEB165935F55D78A70E73EC41",
+    "src/publication-source.js": "389E980EB1311532C24368870A20B6BE1A0F0CDA80D6909881D2E74FF5BDC931"
+  },
+  "currentHashes": {
+    "src/ollama.js": "d153a683750f7abf3d85f236f49d24b273bf2baa692d2cc97e3bf3fbe65ed801",
+    "src/experiment-groups.js": "60a0f58791a6885ecd317ecc331c0f301b9f41ff20b188352e4330659e9cec8a",
+    "src/field-evidence.js": "08bf3d01a462c901c6dbe98935e88e09b0cae9b191bb5a92b60d0938fcf26ce4",
+    "src/views.js": "810f73caf9e84d8c4e56b86fcfe58182b5d1c0ac49f876da3d7d9f2958d3d7c5",
+    "src/treatment-arms.js": "a16844560cb9b3bb8c62c9939e27cd60d4566b4cad1d905277ae32b7f8f9f394",
+    "src/dose-notation.js": "849be1acd0d0931ddd5c1d1faa8c5c9b786b94a00116d6177e8c5e81f8dd9f30",
+    "test/regimens.test.js": "4dbb23976610a60db56d731dbb60173df3e2d408257c0af32c7d07739c5edc07",
+    "research/regimens/compare.mjs": "b635e764cb1dfd7900b265a8ae7c780867ab4398dbfe13fd6063e05e28c09963",
+    "research/regimens/articles.json": "c7f706f934c9377254ecaff89537eaa00b688795e65b8b8107cb6ed598bb09e8"
+  },
+  "assertedVerbatimLinks": 163,
+  "tests": {
+    "passed": 38,
+    "failed": 0,
+    "skipped": 0,
+    "database": "PostgreSQL 18.3, isolated temporary cluster"
+  },
+  "papers": {
+    "16832970": {
+      "split": "interim",
+      "reference": "https://pubmed.ncbi.nlm.nih.gov/16832970/",
+      "before": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/16832970/",
+            "notes": "",
+            "substance_name": "amifostine",
+            "organism_name": "human peripheral blood lymphocytes",
+            "radiation_type": "gamma-rays from a 60Co source",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "",
+            "evidence": {
+              "substance_name": {
+                "value": "amifostine",
+                "quote": "Radioprotective effects of amifostine and melatonin as well as their ability to modulate the level of spontaneous and gamma-irradiation-induced genetic changes on human peripheral blood lymphocytes were investigated using the cytokinesis-block micronucleus (CBMN) assay and sister chromatid exchange (SCE)."
+              },
+              "organism_name": {
+                "value": "human peripheral blood lymphocytes",
+                "quote": "Radioprotective effects of amifostine and melatonin as well as their ability to modulate the level of spontaneous and gamma-irradiation-induced genetic changes on human peripheral blood lymphocytes were investigated using the cytokinesis-block micronucleus (CBMN) assay and sister chromatid exchange (SCE)."
+              },
+              "radiation_type": {
+                "value": "gamma-rays from a 60Co source",
+                "quote": "After the treatment with radioprotectors, one blood sample of each experimental group was exposed to gamma-rays from a 60Co source."
+              }
+            }
+          }
+        ]
+      },
+      "after": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/16832970/",
+            "substance_name": "amifostine",
+            "protector_dose": "",
+            "notes": "amifostine · for 30 minutes\nParallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes.",
+            "organism_name": "blood samples",
+            "radiation_type": "gamma-rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "amifostine",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes.",
+                "sentence": 2
+              },
+              {
+                "kind": "schedule",
+                "value": "for 30 minutes",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes.",
+                "sentence": 2
+              },
+              {
+                "kind": "exposure",
+                "value": "After the treatment with radioprotectors, one blood sample of each experimental group was exposed to gamma-rays from a 60Co source.",
+                "quote": "After the treatment with radioprotectors, one blood sample of each experimental group was exposed to gamma-rays from a 60Co source.",
+                "sentence": 4
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "amifostine",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes."
+              },
+              "notes": {
+                "value": "amifostine · for 30 minutes\nParallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes.",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes."
+              },
+              "organism_name": {
+                "value": "blood samples",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes."
+              },
+              "radiation_type": {
+                "value": "gamma-rays",
+                "quote": "After the treatment with radioprotectors, one blood sample of each experimental group was exposed to gamma-rays from a 60Co source."
+              }
+            }
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/16832970/",
+            "substance_name": "melatonin",
+            "protector_dose": "",
+            "notes": "melatonin · for 30 minutes\nParallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes.",
+            "organism_name": "blood samples",
+            "radiation_type": "gamma-rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "melatonin",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes.",
+                "sentence": 2
+              },
+              {
+                "kind": "schedule",
+                "value": "for 30 minutes",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes.",
+                "sentence": 2
+              },
+              {
+                "kind": "exposure",
+                "value": "After the treatment with radioprotectors, one blood sample of each experimental group was exposed to gamma-rays from a 60Co source.",
+                "quote": "After the treatment with radioprotectors, one blood sample of each experimental group was exposed to gamma-rays from a 60Co source.",
+                "sentence": 4
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "melatonin",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes."
+              },
+              "notes": {
+                "value": "melatonin · for 30 minutes\nParallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes.",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes."
+              },
+              "organism_name": {
+                "value": "blood samples",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes."
+              },
+              "radiation_type": {
+                "value": "gamma-rays",
+                "quote": "After the treatment with radioprotectors, one blood sample of each experimental group was exposed to gamma-rays from a 60Co source."
+              }
+            }
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/16832970/",
+            "substance_name": "amifostine + melatonin",
+            "protector_dose": "",
+            "notes": "amifostine + melatonin · for 30 minutes\nParallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes.",
+            "organism_name": "blood samples",
+            "radiation_type": "gamma-rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "amifostine + melatonin",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes.",
+                "sentence": 2
+              },
+              {
+                "kind": "schedule",
+                "value": "for 30 minutes",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes.",
+                "sentence": 2
+              },
+              {
+                "kind": "exposure",
+                "value": "After the treatment with radioprotectors, one blood sample of each experimental group was exposed to gamma-rays from a 60Co source.",
+                "quote": "After the treatment with radioprotectors, one blood sample of each experimental group was exposed to gamma-rays from a 60Co source.",
+                "sentence": 4
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "amifostine + melatonin",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes."
+              },
+              "notes": {
+                "value": "amifostine + melatonin · for 30 minutes\nParallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes.",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes."
+              },
+              "organism_name": {
+                "value": "blood samples",
+                "quote": "Parallel blood samples were pre-treated with amifostine, melatonin and their combination for 30 minutes."
+              },
+              "radiation_type": {
+                "value": "gamma-rays",
+                "quote": "After the treatment with radioprotectors, one blood sample of each experimental group was exposed to gamma-rays from a 60Co source."
+              }
+            }
+          }
+        ],
+        "generator": {
+          "model": "registry.ollama.com/library/qwen3.5:9b-q4_K_M",
+          "parsed": {
+            "substance_name": "amifostine",
+            "organism_name": "human peripheral blood lymphocytes",
+            "radiation_type": "gamma-rays from a 60Co source",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "null",
+            "protector_dose": "null",
+            "condition": 0,
+            "evidence": {
+              "substance_name": 1,
+              "organism_name": 2,
+              "radiation_type": 4,
+              "fid": 0,
+              "ld50_mgkg": 0,
+              "half_life_hours": 0,
+              "clearance": 0,
+              "protector_dose": 0
+            },
+            "agents": []
+          }
+        }
+      }
+    },
+    "19472318": {
+      "split": "verification",
+      "reference": "https://pubmed.ncbi.nlm.nih.gov/19472318/",
+      "before": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/19472318/",
+            "substance_name": "Daflon",
+            "organism_name": "human volunteers",
+            "radiation_type": "cobalt-60 gamma rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "",
+            "notes": "The ability of Daflon to protect against genotoxicity induced by gamma irradiation has been investigated in vivo and in vitro in cultured lymphocytes from healthy human volunteers.",
+            "evidence": {
+              "substance_name": {
+                "value": "Daflon",
+                "quote": "Peripheral human blood samples were collected predose (10 min before) and 1, 2, and 3 hr after a single oral ingestion of 1000 mg of Daflon."
+              },
+              "organism_name": {
+                "value": "human volunteers",
+                "quote": "The ability of Daflon to protect against genotoxicity induced by gamma irradiation has been investigated in vivo and in vitro in cultured lymphocytes from healthy human volunteers."
+              },
+              "radiation_type": {
+                "value": "cobalt-60 gamma rays",
+                "quote": "At each time point, whole blood was exposed in vitro to 150 cGy of cobalt-60 gamma rays, and then the lymphocytes were cultured with mitogenic stimulation to determine the micronuclei in cytokinesis-blocked binucleated cells."
+              },
+              "notes": {
+                "value": "The ability of Daflon to protect against genotoxicity induced by gamma irradiation has been investigated in vivo and in vitro in cultured lymphocytes from healthy human volunteers.",
+                "quote": "The ability of Daflon to protect against genotoxicity induced by gamma irradiation has been investigated in vivo and in vitro in cultured lymphocytes from healthy human volunteers."
+              }
+            },
+            "outcomes": []
+          }
+        ],
+        "generator": {
+          "model": "registry.ollama.com/library/qwen3.5:9b-q4_K_M",
+          "parsed": {
+            "substance_name": "Daflon",
+            "organism_name": "human volunteers",
+            "radiation_type": "cobalt-60 gamma rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "1 hr after administration",
+            "protector_dose": "1000 mg",
+            "condition": 1,
+            "evidence": {
+              "substance_name": 2,
+              "organism_name": 2,
+              "radiation_type": 3,
+              "fid": 0,
+              "ld50_mgkg": 0,
+              "half_life_hours": 0,
+              "clearance": 6,
+              "protector_dose": 2
+            }
+          }
+        }
+      },
+      "after": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/19472318/",
+            "substance_name": "Daflon",
+            "organism_name": "human volunteers",
+            "radiation_type": "cobalt-60 gamma rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "",
+            "notes": "The ability of Daflon to protect against genotoxicity induced by gamma irradiation has been investigated in vivo and in vitro in cultured lymphocytes from healthy human volunteers.",
+            "evidence": {
+              "substance_name": {
+                "value": "Daflon",
+                "quote": "The ability of Daflon to protect against genotoxicity induced by gamma irradiation has been investigated in vivo and in vitro in cultured lymphocytes from healthy human volunteers."
+              },
+              "organism_name": {
+                "value": "human volunteers",
+                "quote": "The ability of Daflon to protect against genotoxicity induced by gamma irradiation has been investigated in vivo and in vitro in cultured lymphocytes from healthy human volunteers."
+              },
+              "radiation_type": {
+                "value": "cobalt-60 gamma rays",
+                "quote": "At each time point, whole blood was exposed in vitro to 150 cGy of cobalt-60 gamma rays, and then the lymphocytes were cultured with mitogenic stimulation to determine the micronuclei in cytokinesis-blocked binucleated cells."
+              },
+              "notes": {
+                "value": "The ability of Daflon to protect against genotoxicity induced by gamma irradiation has been investigated in vivo and in vitro in cultured lymphocytes from healthy human volunteers.",
+                "quote": "The ability of Daflon to protect against genotoxicity induced by gamma irradiation has been investigated in vivo and in vitro in cultured lymphocytes from healthy human volunteers."
+              }
+            },
+            "outcomes": []
+          }
+        ],
+        "generator": {
+          "model": "registry.ollama.com/library/qwen3.5:9b-q4_K_M",
+          "parsed": {
+            "substance_name": "Daflon",
+            "organism_name": "human volunteers",
+            "radiation_type": "cobalt-60 gamma rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "null",
+            "protector_dose": "1000 mg",
+            "condition": 1,
+            "evidence": {
+              "substance_name": 1,
+              "organism_name": 2,
+              "radiation_type": 3,
+              "fid": 0,
+              "ld50_mgkg": 0,
+              "half_life_hours": 0,
+              "clearance": 0,
+              "protector_dose": 2
+            },
+            "agents": [
+              "Daflon"
+            ]
+          }
+        }
+      }
+    },
+    "21933721": {
+      "split": "verification",
+      "reference": "https://pubmed.ncbi.nlm.nih.gov/21933721/",
+      "before": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/21933721/",
+            "substance_name": "thymol",
+            "organism_name": "Swiss albino mice",
+            "radiation_type": "gamma radiation",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "",
+            "notes": "The radioprotective potential of TOH was evaluated using the optimal dose of 10mg/kgbwt.",
+            "evidence": {
+              "substance_name": {
+                "value": "thymol",
+                "quote": "The radioprotective and anticlastogenic potential of a phenol derivative monoterpene thymol(TOH), against whole-body gamma radiation was studied in Swiss albino mice."
+              },
+              "organism_name": {
+                "value": "Swiss albino mice",
+                "quote": "The radioprotective and anticlastogenic potential of a phenol derivative monoterpene thymol(TOH), against whole-body gamma radiation was studied in Swiss albino mice."
+              },
+              "radiation_type": {
+                "value": "gamma radiation",
+                "quote": "The radioprotective and anticlastogenic potential of a phenol derivative monoterpene thymol(TOH), against whole-body gamma radiation was studied in Swiss albino mice."
+              },
+              "notes": {
+                "value": "The radioprotective potential of TOH was evaluated using the optimal dose of 10mg/kgbwt.",
+                "quote": "The radioprotective potential of TOH was evaluated using the optimal dose of 10mg/kgbwt."
+              }
+            },
+            "outcomes": []
+          }
+        ],
+        "generator": {
+          "model": "registry.ollama.com/library/qwen3.5:9b-q4_K_M",
+          "parsed": {
+            "substance_name": "thymol",
+            "organism_name": "Swiss albino mice",
+            "radiation_type": "gamma radiation",
+            "fid": 1.25,
+            "ld50_mgkg": 1134.03,
+            "half_life_hours": null,
+            "clearance": "null",
+            "protector_dose": "10mg/kgbwt.",
+            "condition": 3,
+            "evidence": {
+              "substance_name": 1,
+              "organism_name": 1,
+              "radiation_type": 1,
+              "fid": 4,
+              "ld50_mgkg": 2,
+              "half_life_hours": 0,
+              "clearance": 0,
+              "protector_dose": 3
+            }
+          }
+        }
+      },
+      "after": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/21933721/",
+            "substance_name": "thymol",
+            "organism_name": "Swiss albino mice",
+            "radiation_type": "gamma radiation",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "10mg/kgbwt",
+            "notes": "The radioprotective potential of TOH was evaluated using the optimal dose of 10mg/kgbwt.",
+            "evidence": {
+              "substance_name": {
+                "value": "thymol",
+                "quote": "The radioprotective and anticlastogenic potential of a phenol derivative monoterpene thymol(TOH), against whole-body gamma radiation was studied in Swiss albino mice."
+              },
+              "organism_name": {
+                "value": "Swiss albino mice",
+                "quote": "The radioprotective and anticlastogenic potential of a phenol derivative monoterpene thymol(TOH), against whole-body gamma radiation was studied in Swiss albino mice."
+              },
+              "radiation_type": {
+                "value": "gamma radiation",
+                "quote": "The radioprotective and anticlastogenic potential of a phenol derivative monoterpene thymol(TOH), against whole-body gamma radiation was studied in Swiss albino mice."
+              },
+              "notes": {
+                "value": "The radioprotective potential of TOH was evaluated using the optimal dose of 10mg/kgbwt.",
+                "quote": "The radioprotective potential of TOH was evaluated using the optimal dose of 10mg/kgbwt."
+              },
+              "protector_dose": {
+                "value": "10mg/kgbwt",
+                "quote": "The radioprotective potential of TOH was evaluated using the optimal dose of 10mg/kgbwt."
+              }
+            },
+            "outcomes": [],
+            "review": [
+              {
+                "message": "Сверьте исходное обозначение дозы или концентрации.",
+                "quote": "The radioprotective potential of TOH was evaluated using the optimal dose of 10mg/kgbwt."
+              }
+            ]
+          }
+        ],
+        "generator": {
+          "model": "registry.ollama.com/library/qwen3.5:9b-q4_K_M",
+          "parsed": {
+            "substance_name": "thymol",
+            "organism_name": "Swiss albino mice",
+            "radiation_type": "gamma radiation",
+            "fid": 1.25,
+            "ld50_mgkg": 1134.03,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "10mg/kgbwt.",
+            "condition": 3,
+            "evidence": {
+              "substance_name": 1,
+              "organism_name": 1,
+              "radiation_type": 1,
+              "fid": 4,
+              "ld50_mgkg": 2,
+              "half_life_hours": 0,
+              "clearance": 0,
+              "protector_dose": 3
+            },
+            "agents": [
+              "thymol"
+            ]
+          }
+        }
+      }
+    },
+    "26278267": {
+      "split": "interim",
+      "reference": "https://pubmed.ncbi.nlm.nih.gov/26278267/",
+      "before": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/26278267/",
+            "substance_name": "methanolic extract of chicory seeds",
+            "organism_name": "human lymphocytes",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "",
+            "notes": "The maximum protection was observed at 200 mug/mL of MCS, it completely protected genotoxicity induced by ionizing radiation in human lymphocytes.",
+            "evidence": {
+              "substance_name": {
+                "value": "methanolic extract of chicory seeds",
+                "quote": "Protective effect of the methanolic extract of chicory seeds (MCS) was investigated against genotoxicity induced by ionizing radiation in human lymphocytes."
+              },
+              "organism_name": {
+                "value": "human lymphocytes",
+                "quote": "Protective effect of the methanolic extract of chicory seeds (MCS) was investigated against genotoxicity induced by ionizing radiation in human lymphocytes."
+              },
+              "radiation_type": {
+                "value": "X-ray",
+                "quote": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy."
+              },
+              "notes": {
+                "value": "The maximum protection was observed at 200 mug/mL of MCS, it completely protected genotoxicity induced by ionizing radiation in human lymphocytes.",
+                "quote": "The maximum protection was observed at 200 mug/mL of MCS, it completely protected genotoxicity induced by ionizing radiation in human lymphocytes."
+              }
+            },
+            "outcomes": []
+          }
+        ]
+      },
+      "after": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/26278267/",
+            "substance_name": "MCS",
+            "protector_dose": "10 mug/mL",
+            "notes": "MCS · 10 mug/mL · 2.5 Gy\nHuman peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours.",
+            "organism_name": "Human peripheral blood samples",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "MCS",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours.",
+                "sentence": 3
+              },
+              {
+                "kind": "exposure",
+                "value": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy.",
+                "quote": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy.",
+                "sentence": 4
+              },
+              {
+                "kind": "radiation_dose",
+                "value": "2.5 Gy",
+                "quote": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy.",
+                "sentence": 4
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "MCS",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "notes": {
+                "value": "MCS · 10 mug/mL · 2.5 Gy\nHuman peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours.",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "protector_dose": {
+                "value": "10 mug/mL",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "organism_name": {
+                "value": "Human peripheral blood samples",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "radiation_type": {
+                "value": "X-ray",
+                "quote": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy."
+              }
+            }
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/26278267/",
+            "substance_name": "MCS",
+            "protector_dose": "50 mug/mL",
+            "notes": "MCS · 50 mug/mL · 2.5 Gy\nHuman peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours.",
+            "organism_name": "Human peripheral blood samples",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "MCS",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours.",
+                "sentence": 3
+              },
+              {
+                "kind": "exposure",
+                "value": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy.",
+                "quote": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy.",
+                "sentence": 4
+              },
+              {
+                "kind": "radiation_dose",
+                "value": "2.5 Gy",
+                "quote": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy.",
+                "sentence": 4
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "MCS",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "notes": {
+                "value": "MCS · 50 mug/mL · 2.5 Gy\nHuman peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours.",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "protector_dose": {
+                "value": "50 mug/mL",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "organism_name": {
+                "value": "Human peripheral blood samples",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "radiation_type": {
+                "value": "X-ray",
+                "quote": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy."
+              }
+            }
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/26278267/",
+            "substance_name": "MCS",
+            "protector_dose": "100 mug/mL",
+            "notes": "MCS · 100 mug/mL · 2.5 Gy\nHuman peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours.",
+            "organism_name": "Human peripheral blood samples",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "MCS",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours.",
+                "sentence": 3
+              },
+              {
+                "kind": "exposure",
+                "value": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy.",
+                "quote": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy.",
+                "sentence": 4
+              },
+              {
+                "kind": "radiation_dose",
+                "value": "2.5 Gy",
+                "quote": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy.",
+                "sentence": 4
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "MCS",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "notes": {
+                "value": "MCS · 100 mug/mL · 2.5 Gy\nHuman peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours.",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "protector_dose": {
+                "value": "100 mug/mL",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "organism_name": {
+                "value": "Human peripheral blood samples",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "radiation_type": {
+                "value": "X-ray",
+                "quote": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy."
+              }
+            }
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/26278267/",
+            "substance_name": "MCS",
+            "protector_dose": "200 mug/mL",
+            "notes": "MCS · 200 mug/mL · 2.5 Gy\nHuman peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours.",
+            "organism_name": "Human peripheral blood samples",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "MCS",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours.",
+                "sentence": 3
+              },
+              {
+                "kind": "exposure",
+                "value": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy.",
+                "quote": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy.",
+                "sentence": 4
+              },
+              {
+                "kind": "radiation_dose",
+                "value": "2.5 Gy",
+                "quote": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy.",
+                "sentence": 4
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "MCS",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "notes": {
+                "value": "MCS · 200 mug/mL · 2.5 Gy\nHuman peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours.",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "protector_dose": {
+                "value": "200 mug/mL",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "organism_name": {
+                "value": "Human peripheral blood samples",
+                "quote": "Human peripheral blood samples were collected and incubated with MCS at different concentrations (10, 50, 100, and 200 mug/mL) for two hours."
+              },
+              "radiation_type": {
+                "value": "X-ray",
+                "quote": "The whole blood samples were exposed in vitro to X-ray at dose 2.5 Gy."
+              }
+            }
+          }
+        ],
+        "generator": {
+          "model": "registry.ollama.com/library/qwen3.5:9b-q4_K_M",
+          "parsed": {
+            "substance_name": "chlorogenic acid",
+            "organism_name": "human lymphocytes",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "null",
+            "protector_dose": "200 mug/mL",
+            "condition": 7,
+            "evidence": {
+              "substance_name": 9,
+              "organism_name": 2,
+              "radiation_type": 4,
+              "fid": 0,
+              "ld50_mgkg": 0,
+              "half_life_hours": 0,
+              "clearance": 0,
+              "protector_dose": 3
+            },
+            "agents": [
+              "chlorogenic acid"
+            ]
+          }
+        }
+      }
+    },
+    "27493911": {
+      "split": "development",
+      "reference": "https://pubmed.ncbi.nlm.nih.gov/27493911/",
+      "before": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/27493911/",
+            "notes": "",
+            "substance_name": "selenium (400IU) + vitamin-E (50mg)",
+            "organism_name": "",
+            "radiation_type": "6MV x-rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "",
+            "evidence": {
+              "substance_name": {
+                "value": "selenium (400IU) + vitamin-E (50mg)",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively."
+              },
+              "radiation_type": {
+                "value": "6MV x-rays",
+                "quote": "Then the blood samples were irradiated to 200cGy of 6MV x-rays."
+              }
+            }
+          }
+        ]
+      },
+      "after": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/27493911/",
+            "substance_name": "selenium",
+            "protector_dose": "800IU",
+            "notes": "selenium · 800IU · 200cGy\nThese groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively.",
+            "organism_name": "blood samples",
+            "radiation_type": "6MV x-rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "selenium",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively.",
+                "sentence": 5
+              },
+              {
+                "kind": "exposure",
+                "value": "Then the blood samples were irradiated to 200cGy of 6MV x-rays.",
+                "quote": "Then the blood samples were irradiated to 200cGy of 6MV x-rays.",
+                "sentence": 7
+              },
+              {
+                "kind": "radiation_dose",
+                "value": "200cGy",
+                "quote": "Then the blood samples were irradiated to 200cGy of 6MV x-rays.",
+                "sentence": 7
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "selenium",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively."
+              },
+              "notes": {
+                "value": "selenium · 800IU · 200cGy\nThese groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively.",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively."
+              },
+              "protector_dose": {
+                "value": "800IU",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively."
+              },
+              "organism_name": {
+                "value": "blood samples",
+                "quote": "Then the blood samples were irradiated to 200cGy of 6MV x-rays."
+              },
+              "radiation_type": {
+                "value": "6MV x-rays",
+                "quote": "Then the blood samples were irradiated to 200cGy of 6MV x-rays."
+              }
+            }
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/27493911/",
+            "substance_name": "vitamin-E",
+            "protector_dose": "100mg",
+            "notes": "vitamin-E · 100mg · 200cGy\nThese groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively.",
+            "organism_name": "blood samples",
+            "radiation_type": "6MV x-rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "vitamin-E",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively.",
+                "sentence": 5
+              },
+              {
+                "kind": "exposure",
+                "value": "Then the blood samples were irradiated to 200cGy of 6MV x-rays.",
+                "quote": "Then the blood samples were irradiated to 200cGy of 6MV x-rays.",
+                "sentence": 7
+              },
+              {
+                "kind": "radiation_dose",
+                "value": "200cGy",
+                "quote": "Then the blood samples were irradiated to 200cGy of 6MV x-rays.",
+                "sentence": 7
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "vitamin-E",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively."
+              },
+              "notes": {
+                "value": "vitamin-E · 100mg · 200cGy\nThese groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively.",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively."
+              },
+              "protector_dose": {
+                "value": "100mg",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively."
+              },
+              "organism_name": {
+                "value": "blood samples",
+                "quote": "Then the blood samples were irradiated to 200cGy of 6MV x-rays."
+              },
+              "radiation_type": {
+                "value": "6MV x-rays",
+                "quote": "Then the blood samples were irradiated to 200cGy of 6MV x-rays."
+              }
+            }
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/27493911/",
+            "substance_name": "selenium + vitamin-E",
+            "protector_dose": "selenium — 400IU + vitamin-E — 50mg",
+            "notes": "selenium + vitamin-E · selenium — 400IU + vitamin-E — 50mg · 200cGy\nThese groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively.",
+            "organism_name": "blood samples",
+            "radiation_type": "6MV x-rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "selenium + vitamin-E",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively.",
+                "sentence": 5
+              },
+              {
+                "kind": "exposure",
+                "value": "Then the blood samples were irradiated to 200cGy of 6MV x-rays.",
+                "quote": "Then the blood samples were irradiated to 200cGy of 6MV x-rays.",
+                "sentence": 7
+              },
+              {
+                "kind": "radiation_dose",
+                "value": "200cGy",
+                "quote": "Then the blood samples were irradiated to 200cGy of 6MV x-rays.",
+                "sentence": 7
+              },
+              {
+                "kind": "component_dose",
+                "value": "selenium — 400IU",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively.",
+                "sentence": 5
+              },
+              {
+                "kind": "component_dose",
+                "value": "vitamin-E — 50mg",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively.",
+                "sentence": 5
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "selenium + vitamin-E",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively."
+              },
+              "notes": {
+                "value": "selenium + vitamin-E · selenium — 400IU + vitamin-E — 50mg · 200cGy\nThese groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively.",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively."
+              },
+              "protector_dose": {
+                "value": "selenium — 400IU + vitamin-E — 50mg",
+                "quote": "These groups were given selenium (800IU), vitamin-E (100mg) and selenium (400IU) + vitamin-E (50mg), respectively."
+              },
+              "organism_name": {
+                "value": "blood samples",
+                "quote": "Then the blood samples were irradiated to 200cGy of 6MV x-rays."
+              },
+              "radiation_type": {
+                "value": "6MV x-rays",
+                "quote": "Then the blood samples were irradiated to 200cGy of 6MV x-rays."
+              }
+            }
+          }
+        ],
+        "generator": {
+          "model": "registry.ollama.com/library/qwen3.5:9b-q4_K_M",
+          "parsed": {
+            "substance_name": "selenium",
+            "organism_name": "blood lymphocytes",
+            "radiation_type": "6MV x-rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "null",
+            "protector_dose": "800IU",
+            "condition": 10,
+            "evidence": {
+              "substance_name": 2,
+              "organism_name": 9,
+              "radiation_type": 3,
+              "fid": 0,
+              "ld50_mgkg": 0,
+              "half_life_hours": 0,
+              "clearance": 0,
+              "protector_dose": 5
+            },
+            "agents": [
+              "selenium",
+              "vitamin-E"
+            ]
+          }
+        }
+      }
+    },
+    "27692296": {
+      "split": "development",
+      "reference": "https://pubmed.ncbi.nlm.nih.gov/27692296/",
+      "before": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/27692296/",
+            "substance_name": "metformin",
+            "organism_name": "human peripheral blood lymphocytes",
+            "radiation_type": "6MV X-rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "",
+            "notes": "Metformin is a widely prescribed drug used in the treatment of patients with type 2 diabetes.",
+            "evidence": {
+              "substance_name": {
+                "value": "metformin",
+                "quote": "In this study, the radioprotective effect of metformin was investigated against cytotoxicity and genotoxicity induced by ionizing radiation (IR) in human peripheral blood lymphocytes."
+              },
+              "organism_name": {
+                "value": "human peripheral blood lymphocytes",
+                "quote": "In this study, the radioprotective effect of metformin was investigated against cytotoxicity and genotoxicity induced by ionizing radiation (IR) in human peripheral blood lymphocytes."
+              },
+              "radiation_type": {
+                "value": "6MV X-rays",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays."
+              },
+              "notes": {
+                "value": "Metformin is a widely prescribed drug used in the treatment of patients with type 2 diabetes.",
+                "quote": "Metformin is a widely prescribed drug used in the treatment of patients with type 2 diabetes."
+              }
+            },
+            "outcomes": []
+          }
+        ]
+      },
+      "after": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/27692296/",
+            "substance_name": "metformin",
+            "protector_dose": "10 muM",
+            "notes": "metformin · 10 muM · for 2h\nHuman lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays.",
+            "organism_name": "Human lymphocytes",
+            "radiation_type": "6MV X-rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "metformin",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays.",
+                "sentence": 3
+              },
+              {
+                "kind": "schedule",
+                "value": "for 2h",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays.",
+                "sentence": 3
+              }
+            ],
+            "outcomes": [
+              {
+                "kind": "dmf",
+                "endpoint": "DMF",
+                "value": "1.35",
+                "unit": "1",
+                "quote": "A highly significant dose modifying factor (DMF) 1.35 and 1.42 was observed for 10 and 50muM metformin, respectively.",
+                "sentence": 7,
+                "group": "metformin · 10 muM · for 2h\nHuman lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays."
+              }
+            ],
+            "evidence": {
+              "substance_name": {
+                "value": "metformin",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays."
+              },
+              "notes": {
+                "value": "metformin · 10 muM · for 2h\nHuman lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays.",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays."
+              },
+              "protector_dose": {
+                "value": "10 muM",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays."
+              },
+              "organism_name": {
+                "value": "Human lymphocytes",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays."
+              },
+              "radiation_type": {
+                "value": "6MV X-rays",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays."
+              }
+            }
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/27692296/",
+            "substance_name": "metformin",
+            "protector_dose": "50 muM",
+            "notes": "metformin · 50 muM · for 2h\nHuman lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays.",
+            "organism_name": "Human lymphocytes",
+            "radiation_type": "6MV X-rays",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "metformin",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays.",
+                "sentence": 3
+              },
+              {
+                "kind": "schedule",
+                "value": "for 2h",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays.",
+                "sentence": 3
+              }
+            ],
+            "outcomes": [
+              {
+                "kind": "dmf",
+                "endpoint": "DMF",
+                "value": "1.42",
+                "unit": "1",
+                "quote": "A highly significant dose modifying factor (DMF) 1.35 and 1.42 was observed for 10 and 50muM metformin, respectively.",
+                "sentence": 7,
+                "group": "metformin · 50 muM · for 2h\nHuman lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays."
+              }
+            ],
+            "evidence": {
+              "substance_name": {
+                "value": "metformin",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays."
+              },
+              "notes": {
+                "value": "metformin · 50 muM · for 2h\nHuman lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays.",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays."
+              },
+              "protector_dose": {
+                "value": "50 muM",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays."
+              },
+              "organism_name": {
+                "value": "Human lymphocytes",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays."
+              },
+              "radiation_type": {
+                "value": "6MV X-rays",
+                "quote": "Human lymphocytes were treated with metformin at concentrations 10 and 50muM for 2h and irradiated with 6MV X-rays."
+              }
+            }
+          }
+        ],
+        "generator": {
+          "model": "registry.ollama.com/library/qwen3.5:9b-q4_K_M",
+          "parsed": {
+            "substance_name": "metformin",
+            "organism_name": "human peripheral blood lymphocytes",
+            "radiation_type": "6MV X-rays",
+            "fid": 1.35,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "null",
+            "protector_dose": "10muM",
+            "condition": 1,
+            "evidence": {
+              "substance_name": 2,
+              "organism_name": 2,
+              "radiation_type": 3,
+              "fid": 7,
+              "ld50_mgkg": 0,
+              "half_life_hours": 0,
+              "clearance": 0,
+              "protector_dose": 3
+            },
+            "agents": [
+              "metformin"
+            ]
+          }
+        }
+      }
+    },
+    "29251085": {
+      "split": "interim",
+      "reference": "https://pubmed.ncbi.nlm.nih.gov/29251085/",
+      "before": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/29251085/",
+            "substance_name": "BP-C2",
+            "organism_name": "CBA mice",
+            "radiation_type": "4.0-8.0 Gy",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "81.0 mg/kg",
+            "notes": "RESULTS: In a 30-day survival study, performed in CBA mice, BP-C2, at a dosage of 81.0 mg/kg, improved survival (dose reduction factor (DRF) = 1.1) and increased the formation of endogenous spleen colony-forming units (CFU).",
+            "evidence": {
+              "substance_name": {
+                "value": "BP-C2",
+                "quote": "BP-C2 is a novel lignin-derived polyphenolic composition with ammonium molybdate, developed as radioprotector/radiomitigator."
+              },
+              "organism_name": {
+                "value": "CBA mice",
+                "quote": "RESULTS: In a 30-day survival study, performed in CBA mice, BP-C2, at a dosage of 81.0 mg/kg, improved survival (dose reduction factor (DRF) = 1.1) and increased the formation of endogenous spleen colony-forming units (CFU)."
+              },
+              "radiation_type": {
+                "value": "4.0-8.0 Gy",
+                "quote": "METHODS: A total-body irradiation mouse model (TBI, 4.0-8.0 Gy) was used in the study."
+              },
+              "protector_dose": {
+                "value": "81.0 mg/kg",
+                "quote": "RESULTS: In a 30-day survival study, performed in CBA mice, BP-C2, at a dosage of 81.0 mg/kg, improved survival (dose reduction factor (DRF) = 1.1) and increased the formation of endogenous spleen colony-forming units (CFU)."
+              },
+              "notes": {
+                "value": "RESULTS: In a 30-day survival study, performed in CBA mice, BP-C2, at a dosage of 81.0 mg/kg, improved survival (dose reduction factor (DRF) = 1.1) and increased the formation of endogenous spleen colony-forming units (CFU).",
+                "quote": "RESULTS: In a 30-day survival study, performed in CBA mice, BP-C2, at a dosage of 81.0 mg/kg, improved survival (dose reduction factor (DRF) = 1.1) and increased the formation of endogenous spleen colony-forming units (CFU)."
+              }
+            },
+            "outcomes": []
+          }
+        ]
+      },
+      "after": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/29251085/",
+            "substance_name": "BP-C2",
+            "protector_dose": "",
+            "notes": "BP-C2 · 24 hours after TBI · daily for 7 days\nIn C57BL/6 mice, BP-C2, when administered daily for 7 days, starting 24 hours after TBI, also improved survival.",
+            "organism_name": "C57BL/6 mice",
+            "radiation_type": "",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "BP-C2",
+                "quote": "In C57BL/6 mice, BP-C2, when administered daily for 7 days, starting 24 hours after TBI, also improved survival.",
+                "sentence": 6
+              },
+              {
+                "kind": "schedule",
+                "value": "daily for 7 days",
+                "quote": "In C57BL/6 mice, BP-C2, when administered daily for 7 days, starting 24 hours after TBI, also improved survival.",
+                "sentence": 6
+              },
+              {
+                "kind": "schedule",
+                "value": "24 hours after TBI",
+                "quote": "In C57BL/6 mice, BP-C2, when administered daily for 7 days, starting 24 hours after TBI, also improved survival.",
+                "sentence": 6
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "BP-C2",
+                "quote": "In C57BL/6 mice, BP-C2, when administered daily for 7 days, starting 24 hours after TBI, also improved survival."
+              },
+              "notes": {
+                "value": "BP-C2 · 24 hours after TBI · daily for 7 days\nIn C57BL/6 mice, BP-C2, when administered daily for 7 days, starting 24 hours after TBI, also improved survival.",
+                "quote": "In C57BL/6 mice, BP-C2, when administered daily for 7 days, starting 24 hours after TBI, also improved survival."
+              },
+              "organism_name": {
+                "value": "C57BL/6 mice",
+                "quote": "In C57BL/6 mice, BP-C2, when administered daily for 7 days, starting 24 hours after TBI, also improved survival."
+              }
+            }
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/29251085/",
+            "substance_name": "BP-C2",
+            "organism_name": "CBA mice",
+            "radiation_type": "",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "81.0 mg/kg",
+            "notes": "RESULTS: In a 30-day survival study, performed in CBA mice, BP-C2, at a dosage of 81.0 mg/kg, improved survival (dose reduction factor (DRF) = 1.1) and increased the formation of endogenous spleen colony-forming units (CFU).",
+            "evidence": {
+              "substance_name": {
+                "value": "BP-C2",
+                "quote": "BP-C2 is a novel lignin-derived polyphenolic composition with ammonium molybdate, developed as radioprotector/radiomitigator."
+              },
+              "organism_name": {
+                "value": "CBA mice",
+                "quote": "RESULTS: In a 30-day survival study, performed in CBA mice, BP-C2, at a dosage of 81.0 mg/kg, improved survival (dose reduction factor (DRF) = 1.1) and increased the formation of endogenous spleen colony-forming units (CFU)."
+              },
+              "protector_dose": {
+                "value": "81.0 mg/kg",
+                "quote": "RESULTS: In a 30-day survival study, performed in CBA mice, BP-C2, at a dosage of 81.0 mg/kg, improved survival (dose reduction factor (DRF) = 1.1) and increased the formation of endogenous spleen colony-forming units (CFU)."
+              },
+              "notes": {
+                "value": "RESULTS: In a 30-day survival study, performed in CBA mice, BP-C2, at a dosage of 81.0 mg/kg, improved survival (dose reduction factor (DRF) = 1.1) and increased the formation of endogenous spleen colony-forming units (CFU).",
+                "quote": "RESULTS: In a 30-day survival study, performed in CBA mice, BP-C2, at a dosage of 81.0 mg/kg, improved survival (dose reduction factor (DRF) = 1.1) and increased the formation of endogenous spleen colony-forming units (CFU)."
+              }
+            },
+            "outcomes": [
+              {
+                "kind": "drf",
+                "value": "1.1",
+                "unit": "1",
+                "endpoint": "DRF",
+                "quote": "RESULTS: In a 30-day survival study, performed in CBA mice, BP-C2, at a dosage of 81.0 mg/kg, improved survival (dose reduction factor (DRF) = 1.1) and increased the formation of endogenous spleen colony-forming units (CFU).",
+                "sentence": 5,
+                "group": "RESULTS: In a 30-day survival study, performed in CBA mice, BP-C2, at a dosage of 81.0 mg/kg, improved survival (dose reduction factor (DRF) = 1.1) and increased the formation of endogenous spleen colony-forming units (CFU)."
+              }
+            ]
+          }
+        ],
+        "generator": {
+          "model": "registry.ollama.com/library/qwen3.5:9b-q4_K_M",
+          "parsed": {
+            "substance_name": "BP-C2",
+            "organism_name": "CBA mice",
+            "radiation_type": "4.0-8.0 Gy",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "81.0 mg/kg",
+            "condition": 5,
+            "evidence": {
+              "substance_name": 2,
+              "organism_name": 5,
+              "radiation_type": 4,
+              "fid": 0,
+              "ld50_mgkg": 0,
+              "half_life_hours": 0,
+              "clearance": 0,
+              "protector_dose": 5
+            },
+            "agents": [
+              "BP-C2"
+            ]
+          }
+        }
+      }
+    },
+    "31407246": {
+      "split": "verification",
+      "reference": "https://pubmed.ncbi.nlm.nih.gov/31407246/",
+      "before": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/31407246/",
+            "substance_name": "Olanzapine",
+            "organism_name": "human healthy lymphocytes",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "",
+            "notes": "The maximum radioprotection was observed at 20 muM of OLA with 83% of efficacy.",
+            "evidence": {
+              "substance_name": {
+                "value": "Olanzapine",
+                "quote": "Olanzapine (OLA), is prescribed as an anti-psychotic medicine in schizophrenia patients."
+              },
+              "organism_name": {
+                "value": "human healthy lymphocytes",
+                "quote": "In this study, the protective effect of OLA against genotoxicity and apoptosis induced by ionizing radiation in human healthy lymphocytes was evaluated."
+              },
+              "radiation_type": {
+                "value": "X-ray",
+                "quote": "In in vitro experiment, human blood samples were treated with OLA at various concentrations (0.25-20 muM) for 3 h and then were exposed to X-ray at a dose of 150 cGy."
+              },
+              "notes": {
+                "value": "The maximum radioprotection was observed at 20 muM of OLA with 83% of efficacy.",
+                "quote": "The maximum radioprotection was observed at 20 muM of OLA with 83% of efficacy."
+              }
+            },
+            "outcomes": []
+          }
+        ],
+        "generator": {
+          "model": "registry.ollama.com/library/qwen3.5:9b-q4_K_M",
+          "parsed": {
+            "substance_name": "Olanzapine",
+            "organism_name": "human healthy lymphocytes",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "null",
+            "protector_dose": "20 muM",
+            "condition": 9,
+            "evidence": {
+              "substance_name": 1,
+              "organism_name": 2,
+              "radiation_type": 4,
+              "fid": 0,
+              "ld50_mgkg": 0,
+              "half_life_hours": 0,
+              "clearance": 0,
+              "protector_dose": 9
+            }
+          }
+        }
+      },
+      "after": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/31407246/",
+            "substance_name": "Olanzapine",
+            "organism_name": "human healthy lymphocytes",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "20 muM",
+            "notes": "The maximum radioprotection was observed at 20 muM of OLA with 83% of efficacy.",
+            "evidence": {
+              "substance_name": {
+                "value": "Olanzapine",
+                "quote": "Olanzapine (OLA), is prescribed as an anti-psychotic medicine in schizophrenia patients."
+              },
+              "organism_name": {
+                "value": "human healthy lymphocytes",
+                "quote": "In this study, the protective effect of OLA against genotoxicity and apoptosis induced by ionizing radiation in human healthy lymphocytes was evaluated."
+              },
+              "radiation_type": {
+                "value": "X-ray",
+                "quote": "In in vitro experiment, human blood samples were treated with OLA at various concentrations (0.25-20 muM) for 3 h and then were exposed to X-ray at a dose of 150 cGy."
+              },
+              "protector_dose": {
+                "value": "20 muM",
+                "quote": "The maximum radioprotection was observed at 20 muM of OLA with 83% of efficacy."
+              },
+              "notes": {
+                "value": "The maximum radioprotection was observed at 20 muM of OLA with 83% of efficacy.",
+                "quote": "The maximum radioprotection was observed at 20 muM of OLA with 83% of efficacy."
+              }
+            },
+            "outcomes": []
+          }
+        ],
+        "generator": {
+          "model": "registry.ollama.com/library/qwen3.5:9b-q4_K_M",
+          "parsed": {
+            "substance_name": "Olanzapine",
+            "organism_name": "human healthy lymphocytes",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "null",
+            "protector_dose": "20 muM",
+            "condition": 9,
+            "evidence": {
+              "substance_name": 1,
+              "organism_name": 2,
+              "radiation_type": 4,
+              "fid": 0,
+              "ld50_mgkg": 0,
+              "half_life_hours": 0,
+              "clearance": 0,
+              "protector_dose": 9
+            },
+            "agents": [
+              "Olanzapine"
+            ]
+          }
+        }
+      }
+    },
+    "39126544": {
+      "split": "development",
+      "reference": "https://pubmed.ncbi.nlm.nih.gov/39126544/",
+      "before": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/39126544/",
+            "notes": "",
+            "substance_name": "copper chlorophyllin",
+            "organism_name": "male ICR mice (CD-1)",
+            "radiation_type": "X-ray radiation",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "",
+            "evidence": {
+              "substance_name": {
+                "value": "copper chlorophyllin",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "organism_name": {
+                "value": "male ICR mice (CD-1)",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "radiation_type": {
+                "value": "X-ray radiation",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              }
+            }
+          }
+        ]
+      },
+      "after": {
+        "rows": [
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/39126544/",
+            "substance_name": "copper chlorophyllin",
+            "protector_dose": "100 mug/g",
+            "notes": "copper chlorophyllin · 100 mug/g\nThe radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+            "organism_name": "male ICR mice",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "copper chlorophyllin",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+                "sentence": 1
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "copper chlorophyllin",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "notes": {
+                "value": "copper chlorophyllin · 100 mug/g\nThe radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "protector_dose": {
+                "value": "100 mug/g",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "organism_name": {
+                "value": "male ICR mice",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "radiation_type": {
+                "value": "X-ray",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              }
+            },
+            "review": [
+              {
+                "message": "Указано несколько доз облучения. Сверьте соответствие опытным группам.",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              }
+            ]
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/39126544/",
+            "substance_name": "copper chlorophyllin",
+            "protector_dose": "150 mug/g",
+            "notes": "copper chlorophyllin · 150 mug/g\nThe radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+            "organism_name": "male ICR mice",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "copper chlorophyllin",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+                "sentence": 1
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "copper chlorophyllin",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "notes": {
+                "value": "copper chlorophyllin · 150 mug/g\nThe radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "protector_dose": {
+                "value": "150 mug/g",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "organism_name": {
+                "value": "male ICR mice",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "radiation_type": {
+                "value": "X-ray",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              }
+            },
+            "review": [
+              {
+                "message": "Указано несколько доз облучения. Сверьте соответствие опытным группам.",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              }
+            ]
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/39126544/",
+            "substance_name": "trolox",
+            "protector_dose": "100 mug/g",
+            "notes": "trolox · 100 mug/g\nThe radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+            "organism_name": "male ICR mice",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "trolox",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+                "sentence": 1
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "trolox",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "notes": {
+                "value": "trolox · 100 mug/g\nThe radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "protector_dose": {
+                "value": "100 mug/g",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "organism_name": {
+                "value": "male ICR mice",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "radiation_type": {
+                "value": "X-ray",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              }
+            },
+            "review": [
+              {
+                "message": "Указано несколько доз облучения. Сверьте соответствие опытным группам.",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              }
+            ]
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/39126544/",
+            "substance_name": "trolox",
+            "protector_dose": "200 mug/g",
+            "notes": "trolox · 200 mug/g\nThe radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+            "organism_name": "male ICR mice",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "trolox",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+                "sentence": 1
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "trolox",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "notes": {
+                "value": "trolox · 200 mug/g\nThe radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "protector_dose": {
+                "value": "200 mug/g",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "organism_name": {
+                "value": "male ICR mice",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "radiation_type": {
+                "value": "X-ray",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              }
+            },
+            "review": [
+              {
+                "message": "Указано несколько доз облучения. Сверьте соответствие опытным группам.",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              }
+            ]
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/39126544/",
+            "substance_name": "indralin",
+            "protector_dose": "100 mug/g",
+            "notes": "indralin · 100 mug/g\nThe radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+            "organism_name": "male ICR mice",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "indralin",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+                "sentence": 1
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "indralin",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "notes": {
+                "value": "indralin · 100 mug/g\nThe radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "protector_dose": {
+                "value": "100 mug/g",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "organism_name": {
+                "value": "male ICR mice",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "radiation_type": {
+                "value": "X-ray",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              }
+            },
+            "review": [
+              {
+                "message": "Указано несколько доз облучения. Сверьте соответствие опытным группам.",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              }
+            ]
+          },
+          {
+            "reference": "https://pubmed.ncbi.nlm.nih.gov/39126544/",
+            "substance_name": "indralin",
+            "protector_dose": "150 mug/g",
+            "notes": "indralin · 150 mug/g\nThe radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+            "organism_name": "male ICR mice",
+            "radiation_type": "X-ray",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "conditions": [
+              {
+                "kind": "treatment",
+                "value": "indralin",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+                "sentence": 1
+              }
+            ],
+            "outcomes": [],
+            "evidence": {
+              "substance_name": {
+                "value": "indralin",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "notes": {
+                "value": "indralin · 150 mug/g\nThe radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy.",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "protector_dose": {
+                "value": "150 mug/g",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "organism_name": {
+                "value": "male ICR mice",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              },
+              "radiation_type": {
+                "value": "X-ray",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              }
+            },
+            "review": [
+              {
+                "message": "Указано несколько доз облучения. Сверьте соответствие опытным группам.",
+                "quote": "The radioprotective properties of copper chlorophyllin (100 and 150 mug/g), the standard antioxidant trolox (100 and 200 mug/g), and the standard radioprotector indralin (100 and 150 mug/g) were compared in male ICR mice (CD-1) subjected to whole-body irradiation (X-ray radiation) in doses of 6, 6.5, and 6.75 Gy."
+              }
+            ]
+          }
+        ],
+        "generator": {
+          "model": "registry.ollama.com/library/qwen3.5:9b-q4_K_M",
+          "parsed": {
+            "substance_name": "copper chlorophyllin",
+            "organism_name": "male ICR mice (CD-1)",
+            "radiation_type": "X-ray radiation",
+            "fid": null,
+            "ld50_mgkg": null,
+            "half_life_hours": null,
+            "clearance": "",
+            "protector_dose": "100 mug/g body weight",
+            "condition": 0,
+            "evidence": {
+              "substance_name": 1,
+              "organism_name": 1,
+              "radiation_type": 1,
+              "fid": 0,
+              "ld50_mgkg": 0,
+              "half_life_hours": 0,
+              "clearance": 0,
+              "protector_dose": 3
+            },
+            "agents": [
+              "copper chlorophyllin",
+              "trolox",
+              "indralin"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

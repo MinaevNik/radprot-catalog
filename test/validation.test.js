@@ -26,28 +26,24 @@ test('a legacy non-web citation renders as text only', () => {
   assert.doesNotMatch(result, /href="data:/);
 });
 
-test('source fetch never follows a redirect outside approved sources', async () => {
-  let calls = 0;
-  await assert.rejects(loadSourceText(submission.reference, async (_url, options) => {
-    calls++;
+test('source fetch only contacts official API endpoints and never follows redirects', async () => {
+  const hosts = [];
+  await assert.rejects(loadSourceText(submission.reference, async (url, options) => {
+    hosts.push(url.hostname);
     assert.equal(options.redirect, 'manual');
     assert.ok(options.signal);
     return new Response(null, { status: 302, headers: { location: 'https://example.org/' } });
-  }), /HTTPS-ссылкам/);
-  assert.equal(calls, 1);
+  }), /HTTP 302/);
+  assert.deepEqual(hosts, ['eutils.ncbi.nlm.nih.gov','www.ebi.ac.uk']);
 });
 
 test('source fetch rejects unsupported and oversized responses', async () => {
   await assert.rejects(loadSourceText(submission.reference, async () => new Response('test', {
     headers: { 'content-type': 'application/pdf' },
   })), /формат/);
-  await assert.rejects(loadSourceText(submission.reference, async () => new Response('x'.repeat(1572865), {
-    headers: { 'content-type': 'text/plain' },
+  await assert.rejects(loadSourceText(submission.reference, async (_url, options) => new Response('x', {
+    headers: { 'content-type': options.headers.accept, 'content-length':'2097153' },
   })), /объём/);
-  const source = await loadSourceText(submission.reference, async () => new Response(
-    '<p>Проверяемый факт</p><script>discard</script>', { headers: { 'content-type': 'text/html; charset=utf-8' } }
-  ));
-  assert.equal(source, 'Проверяемый факт');
 });
 
 test('model results require the expected shape and verbatim quotes', () => {

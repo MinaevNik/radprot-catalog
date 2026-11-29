@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 const migrations = [
   ['001_initial', new URL('../db/schema.sql', import.meta.url)],
   ['002_moderation', new URL('../db/migrations/002_moderation.sql', import.meta.url)],
+  ['003_extraction_evidence', new URL('../db/migrations/003_extraction_evidence.sql', import.meta.url)],
 ];
 
 export async function migrate(pool) {

@@ -1,10 +1,13 @@
 node_modules/
 .env
-.env.local
+.env.*
+!.env.example
 /.runtime/
 /ALL_PROJECT_FILES.txt
 /PROJECT_TECHNICAL_CONTEXT.txt
 /db/seed/users_*.sql
+*.dump
+*.backup
 *.log
 dist/
 coverage/

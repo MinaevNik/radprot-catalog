@@ -1,5 +1,6 @@
 import { readSubmission, submissionFields, webUrl } from './submissions.js';
 import { catalogSortOptions } from './catalog-sort.js';
+import { outcomeLabel } from './experiment-groups.js';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -278,6 +279,35 @@ function fact(label, html, className = '') {
   return `<div><dt>${label}</dt><dd${className ? ' class="' + className + '"' : ''}>${html}</dd></div>`;
 }
 
+const evidenceLabels = {
+  substance_name: 'Вещество', organism_name: 'Модель', radiation_type: 'Излучение',
+  protector_dose: 'Доза вещества', fid: 'FID', ld50_mgkg: 'LD₅₀, мг/кг',
+  half_life_hours: 'Период полувыведения, ч', clearance: 'Категория клиренса', notes: 'Условия выбранного опыта',
+};
+
+function evidenceDetails(evidence) {
+  if (!evidence?.fields) return '';
+  const items = Object.entries(evidenceLabels).filter(([key]) => evidence.fields[key]).map(([key,label]) => {
+    const item = evidence.fields[key];
+    const title = key === 'notes' ? label : label + ' · ' + item.value;
+    return '<dt>' + escapeHtml(title) + '</dt><dd><q>' + escapeHtml(item.quote) + '</q></dd>';
+  });
+  const conditionLabels={schedule:'Режим применения',component_dose:'Доза компонента смеси',radiation_dose:'Доза облучения',exposure:'Условия облучения',finding:'Наблюдение'};
+  for (const c of evidence.conditions || []) {
+    if (!conditionLabels[c.kind]) continue;
+    items.push('<dt>'+escapeHtml(conditionLabels[c.kind]+' · '+(c.value===c.quote?'см. фрагмент':c.value))+'</dt><dd><q>'+escapeHtml(c.quote)+'</q></dd>');
+  }
+  for (const outcome of evidence.outcomes || []) {
+    const label=outcomeLabel(outcome.kind);
+    if (!label) continue;
+    const unit=outcome.unit === '1' ? '' : ' '+outcome.unit;
+    const endpoint=outcome.kind === 'radiation_ld50' ? ' ('+outcome.endpoint+')' : '';
+    items.push('<dt>'+escapeHtml(label+endpoint+' · '+outcome.value+unit)+'</dt><dd><q>'+escapeHtml(outcome.quote)+'</q></dd>');
+  }
+  const warnings=(evidence.review || []).map(r=>'<p role="note">'+escapeHtml(r.message)+' <q>'+escapeHtml(r.quote)+'</q></p>').join('');
+  return warnings+(items.length ? '<details class="legacy-details"><summary>Цитаты по полям (' + items.length + ')</summary><dl>' + items.join('') + '</dl></details>' : '');
+}
+
 function experimentSections(row, heading = 'h2') {
   return `
     <div class="detail-grid">
@@ -302,6 +332,7 @@ function experimentSections(row, heading = 'h2') {
     <section class="source-section" id="source">
       <${heading}>Источник</${heading}>
       ${fullSource(row.citation)}
+      ${evidenceDetails(row.extraction_evidence)}
     </section>
     ${hasValue(row.notes) ? `<section class="source-section"><${heading}>Заметки</${heading}><p class="notes">${escapeHtml(row.notes)}</p></section>` : ''}
     ${hasValue(row.composite_score) ? `<details class="legacy-details"><summary>Поля импорта</summary>
@@ -395,8 +426,22 @@ function formNotice(message, fieldErrors, prefix) {
     ${escapeHtml(message)}${links.length ? '<ul>' + links.join('') + '</ul>' : ''}</div>`;
 }
 
-export function submitPage({ values = {}, fieldErrors = {}, message = '', draft = false,
-  publicationUrl = '', extractionError = '', aiAvailable = false } = {}) {
+function groupChoices(choices) {
+  if (!choices.length) return '';
+  const rows=choices.map(({row,token}) => {
+    const results=(row.outcomes || []).map(o=>outcomeLabel(o.kind)+' '+o.value+(o.unit==='1' ? '' : ' '+o.unit)).join(' · ');
+    const label=row.notes || [row.organism_name,row.radiation_type,'Подтверждены только общие сведения'].filter(Boolean).join(' · ');
+    return '<li><strong>'+escapeHtml(row.substance_name)+'</strong><p>'+escapeHtml(label)+'</p>'+
+      (results ? '<p>'+escapeHtml(results)+'</p>' : '')+
+      '<form method="post" action="/submit/draft" target="_blank" rel="noopener"><input type="hidden" name="evidence_token" value="'+
+      escapeHtml(token)+'"><button type="submit" class="button-secondary">Проверить черновик в новой вкладке</button></form></li>';
+  });
+  return '<section class="form-section" aria-labelledby="group-heading"><h2 id="group-heading">Черновики по экспериментальным группам ('+choices.length+
+    ')</h2><p>Каждая группа открывается и отправляется на модерацию отдельно. Ручной ввод сохранён ниже.</p><ol>'+rows.join('')+'</ol></section>';
+}
+
+export function submitPage({ values = {}, fieldErrors = {}, message = '', draft = false, choices = [],
+  publicationUrl = '', extractionError = '', aiAvailable = false, evidence = null, evidenceToken = '', evidenceWarning = '' } = {}) {
   const showDraft = draft || values.draft_stage === 'extracted';
   const previouslyFilled = new Set(String(values.draft_fields ?? '').split(','));
   const draftFields = submissionFields.filter(name => previouslyFilled.has(name)
@@ -408,14 +453,18 @@ export function submitPage({ values = {}, fieldErrors = {}, message = '', draft 
       ${aiAvailable ? '<a class="form-jump" href="#submit-from-url">Заполнить по публикации</a>' : ''}
     </header>
     ${formNotice(message, fieldErrors, 'entry')}
+    ${groupChoices(choices)}
     <div class="submission-grid">
       <section class="form-section" aria-labelledby="manual-heading">
         <h2 id="manual-heading">${showDraft ? 'Черновик заявки' : 'Ручной ввод'}</h2>
         ${showDraft ? '<p class="notice" role="status">Проверьте значения и источник. Для передачи модератору нажмите «Отправить на модерацию».</p>' : ''}
+        ${evidenceWarning ? '<p class="notice" role="status">' + escapeHtml(evidenceWarning) + '</p>' : ''}
+        ${evidenceDetails(evidence)}
         <form id="submission" class="entry-form manual-form" method="post" action="/submit" novalidate>
           <!-- Require an explicit decision between extraction and submission on implicit Enter. -->
           ${aiAvailable ? '<button type="submit" hidden disabled></button>' : ''}
           ${showDraft ? '<input type="hidden" name="draft_stage" value="extracted">' : ''}
+          ${evidenceToken ? '<input type="hidden" name="evidence_token" value="' + escapeHtml(evidenceToken) + '">' : ''}
           <input name="draft_fields" type="hidden" value="${draftFields.join(',')}">
           ${entryFields(values, { prefix: 'entry', fieldErrors, showHelp: true })}
           <button type="submit">Отправить на модерацию</button>
@@ -428,7 +477,7 @@ export function submitPage({ values = {}, fieldErrors = {}, message = '', draft 
           <label for="publication-url">Ссылка на публикацию</label>
           <input form="submission" id="publication-url" name="publication_url" inputmode="url" maxlength="2048" value="${escapeHtml(publicationUrl)}" placeholder="https://…" aria-describedby="url-source-help${extractionError ? ' publication-url-error' : ''}"${extractionError ? ' aria-invalid="true" autofocus' : ''}>
           ${fieldMessage('publication-url', extractionError)}
-          <p class="field-help" id="url-source-help">Поддерживаются HTTPS-ссылки PubMed, PMC и www.ncbi.nlm.nih.gov. Для других источников доступен ручной ввод.</p>
+          <p class="field-help" id="url-source-help">Поддерживаются ссылки на статьи в PubMed, PMC и Europe PMC. Для других источников доступен ручной ввод.</p>
           <button form="submission" type="submit" formaction="/submit/from-url" class="button-secondary">Заполнить по ссылке</button>
           <p class="field-help" id="extraction-status" role="status" hidden>Обрабатываем публикацию…</p>
         </div>
@@ -517,6 +566,7 @@ export function adminPage(rows, csrf, feedback = null) {
             <p><strong>${escapeHtml(decisions[row.ai_decision] || 'Нет заключения Ollama')}</strong></p>
             ${hasValue(row.ai_confidence) ? `<p class="page-note">Уверенность модели: ${showValue(row.ai_confidence)}</p>` : ''}
             ${row.ai_summary ? `<p>${escapeHtml(row.ai_summary)}</p>` : ''}
+            ${evidenceDetails(row.extraction_evidence)}
             ${reviewList('Замечания', row.ai_issues)}
             ${reviewList('Фрагменты источника', row.ai_evidence)}
             ${row.rejection_reason ? `<div class="review-note"><h4>Причина отклонения</h4><p>${escapeHtml(row.rejection_reason)}</p></div>` : ''}

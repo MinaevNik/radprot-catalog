@@ -5,6 +5,7 @@ import { createAiReviewForRequest } from './reviews.js';
 import { aiEnabled, extractSubmissionFromUrl, isSupportedSource, SourceError } from './ollama.js';
 import { readSubmission, submissionFields } from './submissions.js';
 import { moderatorAuth, rateLimit, requireSameOrigin } from './security.js';
+import { extractedEvidence, readEvidence, retainEvidence, signEvidence } from './field-evidence.js';
 import { catalogSort } from './catalog-sort.js';
 import { adminPage, catalogPage, catalogRows, detailPage, experimentPreview, loginPage, submissionThanksPage, submitPage } from './views.js';
 
@@ -61,15 +62,23 @@ function matchesSavedFields(body, row) {
 export function createApp({
   database = { query, connect: () => pool.connect() },
   review = createAiReviewForRequest,
-  extract = extractSubmissionFromUrl,
+  extract = reference => extractSubmissionFromUrl(reference, {multiple:true}),
   enabled = aiEnabled,
   moderator = { username: process.env.MODERATOR_USERNAME, passwordHash: process.env.MODERATOR_PASSWORD_HASH },
 } = {}) {
   const app = express();
   const auth = moderatorAuth(moderator);
   const limitedLogin = rateLimit({ limit: 8, windowMs: 10 * 60 * 1000 });
+  function renderSubmission(options) {
+    const values = options.values || {};
+    const original = readEvidence(values.evidence_token);
+    const evidence = retainEvidence(original, values);
+    const lost = values.evidence_token && (!original || Object.keys(original.fields).length !== Object.keys(evidence?.fields || {}).length);
+    const evidenceWarning = lost ? 'После изменения полей или истечения подписи часть цитат больше не привязана к черновику. Проверьте оставшиеся значения перед отправкой.' : '';
+    return submitPage({ ...options, evidence, evidenceToken: signEvidence(evidence), evidenceWarning });
+  }
   function limitedForm(req, res) {
-    return res.status(429).send(submitPage({ values: req.body, publicationUrl: req.body.publication_url,
+    return res.status(429).send(renderSubmission({ values: req.body, publicationUrl: req.body.publication_url,
       message: 'Слишком много запросов. Подождите немного и повторите с этой формы.', aiAvailable: enabled() }));
   }
   const limitedSubmission = rateLimit({ limit: 10, windowMs: 60 * 1000, onLimit: limitedForm });
@@ -98,14 +107,14 @@ export function createApp({
     }
   }
 
-  async function submit(values) {
+  async function submit(values, evidence) {
     const result = await run(`
       INSERT INTO experiment_requests
         (substance_name, organism_name, radiation_type, reference, fid, ld50_mgkg,
-         half_life_hours, clearance, protector_dose, notes)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+         half_life_hours, clearance, protector_dose, notes, extraction_evidence)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb)
       RETURNING *
-    `, submissionFields.map(field => values[field]));
+    `, [...submissionFields.map(field => values[field]), evidence]);
     await recordReview(result.rows[0]);
   }
 
@@ -194,8 +203,9 @@ export function createApp({
   app.get('/radioprotectors/:id', requestId, handle(async (req, res) => {
     const result = await run(`
       SELECT e.*, s.name AS substance_name, s.description AS substance_description,
-             o.name AS organism_name, rt.radiation_name, c.citation
+             o.name AS organism_name, rt.radiation_name, c.citation, er.extraction_evidence
       FROM experiments e
+      LEFT JOIN experiment_requests er ON er.id = e.request_id
       LEFT JOIN substances s ON s.id = e.substance_id
       LEFT JOIN organisms o ON o.id = e.organism_id
       LEFT JOIN radiation_types rt ON rt.id = e.radiation_type_id
@@ -220,22 +230,42 @@ export function createApp({
 
   app.post('/submit', requireSameOrigin, limitedSubmission, handle(async (req, res) => {
     const { values, errors, fieldErrors } = readSubmission(req.body);
-    if (errors.length) return res.status(400).send(submitPage({ fieldErrors, values: req.body,
+    if (errors.length) return res.status(400).send(renderSubmission({ fieldErrors, values: req.body,
       publicationUrl: req.body.publication_url, message: 'Исправьте отмеченные поля.', aiAvailable: enabled() }));
-    await submit(values);
+    const original = readEvidence(req.body.evidence_token);
+    const evidence = retainEvidence(original, values);
+    if (req.body.evidence_token && (!original || Object.keys(original.fields).length !== Object.keys(evidence?.fields || {}).length)) {
+      return res.status(409).send(submitPage({ values: req.body, publicationUrl: req.body.publication_url,
+        draft: true, aiAvailable: enabled(), evidence, evidenceToken: signEvidence(evidence),
+        evidenceWarning: 'Привязка части цитат изменилась. Проверьте поля и оставшиеся цитаты, затем подтвердите отправку.' }));
+    }
+    await submit(values, evidence);
     res.redirect(303, '/submit/thanks');
   }));
+
+  app.post('/submit/draft', requireSameOrigin, (req,res) => {
+    const evidence = readEvidence(req.body.evidence_token);
+    if (!evidence?.fields || !evidence.condition) return res.status(400).send('Срок действия черновика истёк. Повторите извлечение на исходной вкладке.');
+    const values = {reference:evidence.reference,...evidence.condition};
+    for (const [key,item] of Object.entries(evidence.fields)) {
+      if (submissionFields.includes(key)) values[key]=item.value;
+    }
+    const {fieldErrors} = readSubmission(values);
+    res.set('Cache-Control','no-store');
+    res.send(submitPage({values,draft:true,fieldErrors,publicationUrl:values.reference,aiAvailable:enabled(),
+      evidence,evidenceToken:req.body.evidence_token}));
+  });
 
   app.post('/submit/from-url', requireSameOrigin, limitedExtraction, handle(async (req, res) => {
     const draft = req.body;
     // Older clients submitted a standalone URL field called reference.
     const publicationUrl = draft.publication_url ?? draft.reference ?? '';
     const reference = typeof publicationUrl === 'string' ? publicationUrl.trim() : '';
-    const render = (status, extractionError) => res.status(status).send(submitPage({
+    const render = (status, extractionError) => res.status(status).send(renderSubmission({
       values: draft, publicationUrl, extractionError, aiAvailable: true,
     }));
     if (!enabled()) return render(503, 'Автозаполнение отключено. Можно продолжить ручной ввод.');
-    if (!isSupportedSource(reference)) return render(400, 'Укажите HTTPS-ссылку на PubMed, PMC или NCBI.');
+    if (!isSupportedSource(reference)) return render(400, 'Укажите HTTPS-ссылку на статью в PubMed, PMC или Europe PMC.');
     if (typeof draft.reference === 'string' && draft.reference.trim() && draft.reference.trim() !== reference) {
       return render(409, 'В черновике указан другой источник. Сверьте обе ссылки перед заполнением.');
     }
@@ -247,6 +277,18 @@ export function createApp({
       console.error('Ошибка извлечения', error.code || error.name);
       return render(502, 'Не удалось обработать источник. Попробуйте ещё раз или продолжите ручной ввод.');
     }
+    if (Array.isArray(result)) {
+      const scopeKeys=['substance_name','organism_name','radiation_type','protector_dose','notes'];
+      const separate = result.length===1 && scopeKeys.some(k=>typeof draft[k]==='string' && draft[k].trim() &&
+        draft[k].trim()!==String(result[0][k]??'').trim());
+      if (result.length > 1 || separate) {
+        const choices = result.map(row => ({row,token:signEvidence(extractedEvidence(row))}));
+        res.set('Cache-Control','no-store');
+        return res.send(renderSubmission({values:draft,publicationUrl,aiAvailable:true,choices}));
+      }
+      result=result[0];
+    }
+    if (!result) return render(422,'Не удалось выделить подтверждённые условия опыта.');
     const merged = { ...draft };
     const previouslyFilled = new Set(String(draft.draft_fields ?? '').split(','));
     for (const name of submissionFields) {
@@ -255,7 +297,17 @@ export function createApp({
       }
     }
     const { errors, fieldErrors } = readSubmission(merged);
-    res.send(submitPage({ values: merged, publicationUrl, draft: true, aiAvailable: true, fieldErrors,
+    const fresh = retainEvidence(extractedEvidence(result), merged);
+    const previous = retainEvidence(readEvidence(draft.evidence_token), merged);
+    const evidence = fresh && previous && JSON.stringify(fresh.condition) === JSON.stringify(previous.condition)
+      ? { ...fresh, fields: { ...previous.fields, ...fresh.fields } } : previous || fresh;
+    let evidenceWarning = '';
+    if (result.evidence && !evidence) {
+      evidenceWarning = 'Для введённых условий подтверждающие фрагменты не привязаны. Сверьте черновик с публикацией.';
+    } else if (evidence && !evidence.fields.notes) {
+      evidenceWarning = 'Условия одной опытной группы не удалось подтвердить. Проверьте модель, излучение и показатели по публикации.';
+    }
+    res.send(submitPage({ evidence, evidenceToken: signEvidence(evidence), evidenceWarning, values: merged, publicationUrl, draft: true, aiAvailable: true, fieldErrors,
       message: errors.length ? 'Дополните или исправьте отмеченные поля черновика.' : '' }));
   }));
 
@@ -359,14 +411,17 @@ export function createApp({
   app.post('/admin/submissions/:id/update', ...requestPost, handle(async (req, res) => {
     const { values, errors, fieldErrors } = readSubmission(req.body);
     if (errors.length) return reviewProblem(req, res, 400, 'Исправьте отмеченные поля.', fieldErrors);
+    const saved = await run("SELECT extraction_evidence FROM experiment_requests WHERE id = $1 AND revision = $2 AND status = 'PENDING'",
+      [req.params.id, req.body.revision]);
+    const evidence = retainEvidence(saved.rows[0]?.extraction_evidence, values);
     const result = await run(`
       UPDATE experiment_requests SET substance_name = $2, organism_name = $3,
         radiation_type = $4, reference = $5, fid = $6, ld50_mgkg = $7,
         half_life_hours = $8, clearance = $9, protector_dose = $10, notes = $11,
-        revision = revision + 1
+        extraction_evidence = $13::jsonb, revision = revision + 1
       WHERE id = $1 AND status = 'PENDING' AND revision = $12
       RETURNING *
-    `, [req.params.id, ...submissionFields.map(field => values[field]), req.body.revision]);
+    `, [req.params.id, ...submissionFields.map(field => values[field]), req.body.revision, evidence]);
     if (!result.rowCount) return reviewProblem(req, res, 409, 'Откройте актуальную редакцию.');
     await recordReview(result.rows[0]);
     res.redirect(303, '/admin/submissions#request-' + req.params.id);

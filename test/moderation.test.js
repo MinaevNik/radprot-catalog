@@ -29,7 +29,7 @@ test('legacy data survives migrations and simultaneous approvals publish once', 
   await db.query('INSERT INTO experiments (substance_id) VALUES (1)');
   await migrate(db);
   await migrate(db);
-  assert.equal((await db.query('SELECT count(*)::int AS total FROM schema_migrations')).rows[0].total, 2);
+  assert.equal((await db.query('SELECT count(*)::int AS total FROM schema_migrations')).rows[0].total, 3);
   assert.equal((await db.query('SELECT count(*)::int AS total FROM experiments')).rows[0].total, 1);
 
   const reviewed = [];
@@ -210,6 +210,81 @@ test('legacy data survives migrations and simultaneous approvals publish once', 
   assert.match(sourcePreview.html, /PMID 123/);
   assert.doesNotMatch(sourcePreview.html, /preview-select/);
   assert.equal((await get('/radioprotectors/999999?preview=1')).status, 404);
+  await t.test('field evidence survives draft, explicit submission, moderation and publication', async () => {
+    const fields = { ...submission, protector_dose: '25 mg/kg' };
+    const quote = 'A single dose of 25 mg/kg was given. FID was 1.1.';
+    const evidence = { protector_dose: {value:fields.protector_dose,quote}, fid:{value:1.1,quote} };
+    const previewServer = createApp({ database:db,enabled:()=>true,extract:async()=>({...fields,evidence}) }).listen(0,'127.0.0.1');
+    await once(previewServer,'listening');
+    let token;
+    try {
+      const origin = 'http://127.0.0.1:' + previewServer.address().port;
+      const form = await fetch(origin+'/submit/from-url',{method:'POST',headers:{origin},
+        body:new URLSearchParams({publication_url:fields.reference})});
+      assert.equal(form.status,200);
+      const html = await form.text();
+      assert.match(html,/Цитаты по полям/);
+      token = html.match(/name="evidence_token" value="([^"]+)"/)[1];
+    } finally { await new Promise(resolve=>previewServer.close(resolve)); }
+    assert.equal((await post('/submit',{...fields,evidence_token:'bad-token'})).status,409);
+    const changed = await post('/submit',{...fields,fid:'3.1',evidence_token:token});
+    assert.equal(changed.status,409);
+    assert.match(await changed.text(),/value="3.1"/);
+    assert.equal((await db.query('SELECT count(*)::int n FROM experiment_requests')).rows[0].n,1);
+    assert.equal((await post('/submit',{...fields,evidence_token:token})).status,303);
+    const saved = (await db.query('SELECT * FROM experiment_requests WHERE id=2')).rows[0];
+    assert.deepEqual(saved.extraction_evidence.fields,evidence);
+    assert.match(await get('/admin/submissions',cookie).then(r=>r.text()),/Цитаты по полям/);
+    const revised = {...fields, fid:'1.2',csrf,revision:'1'};
+    assert.equal((await post('/admin/submissions/2/update',revised,cookie)).status,303);
+    assert.equal((await post('/admin/submissions/2/approve',{...revised,revision:'2'},cookie)).status,303);
+    const retained = (await db.query('SELECT extraction_evidence FROM experiment_requests WHERE id=2')).rows[0].extraction_evidence;
+    assert.deepEqual(Object.keys(retained.fields),['protector_dose']);
+    const id = (await db.query('SELECT id FROM experiments WHERE request_id=2')).rows[0].id;
+    assert.match(await get('/radioprotectors/'+id).then(r=>r.text()),/Цитаты по полям \(1\)/);
+  });
+  await t.test('independent group forms require an explicit submission and preserve only the selected observations', async () => {
+    const rows=['15','30'].map((dose,i)=>{
+      const notes=dose+' mg/kg before irradiation';
+      const quote=notes+' had DRF '+(i ? '1.35' : '1.12');
+      return {...submission,notes,protector_dose:dose+' mg/kg',fid:null,
+        evidence:{notes:{value:notes,quote},protector_dose:{value:dose+' mg/kg',quote}},
+        outcomes:[{kind:'drf',unit:'1',endpoint:'DRF',value:i?'1.35':'1.12',quote,group:notes,sentence:1}]};
+    });
+    const chooser=createApp({database:db,enabled:()=>true,extract:async()=>rows}).listen(0,'127.0.0.1');
+    await once(chooser,'listening');
+    const count=async()=>(await db.query('SELECT count(*)::int n FROM experiment_requests')).rows[0].n;
+    const before=await count();
+    const origin='http://127.0.0.1:'+chooser.address().port;
+    try {
+      const response=await fetch(origin+'/submit/from-url',{method:'POST',headers:{origin},
+        body:new URLSearchParams({publication_url:submission.reference,notes:'Ручное замечание'})});
+      assert.equal(response.status,200);
+      const list=await response.text();
+      assert.match(list,/Ручное замечание/);
+      const tokens=[...list.matchAll(/name="evidence_token" value="([^"]+)"/g)].map(m=>m[1]);
+      assert.equal(tokens.length,2);
+      for(const [i,token] of tokens.entries()){
+        const part=await post('/submit/draft',{evidence_token:token});
+        assert.equal(part.status,200);
+        const html=await part.text();
+        assert.match(html,new RegExp(rows[i].outcomes[0].value));
+        assert.ok(!html.includes(rows[1-i].outcomes[0].value));
+        assert.ok(!html.includes('Ручное замечание'));
+      }
+      assert.equal((await post('/submit/draft',{evidence_token:'altered'})).status,400);
+      assert.equal(await count(),before);
+      const selected={...submission,notes:rows[1].notes,protector_dose:rows[1].protector_dose,fid:'',evidence_token:tokens[1]};
+      assert.equal((await post('/submit',selected)).status,303);
+      const stored=(await db.query('SELECT * FROM experiment_requests ORDER BY id DESC LIMIT 1')).rows[0];
+      assert.equal(stored.status,'PENDING');
+      assert.deepEqual(stored.extraction_evidence.outcomes,rows[1].outcomes);
+      assert.equal(await count(),before+1);
+      assert.equal((await post('/admin/submissions/'+stored.id+'/approve',{...selected,csrf,revision:'1'},cookie)).status,303);
+      const experiment=(await db.query('SELECT id FROM experiments WHERE request_id=$1',[stored.id])).rows[0];
+      assert.match(await get('/radioprotectors/'+experiment.id).then(r=>r.text()),/DRF · 1.35/);
+    } finally {await new Promise(resolve=>chooser.close(resolve));}
+  });
   assert.equal((await post('/admin/logout', { csrf }, cookie)).status, 303);
   assert.equal((await get('/admin/submissions', cookie)).status, 302);
 });
