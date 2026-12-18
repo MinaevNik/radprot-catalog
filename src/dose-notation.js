@@ -1,11 +1,11 @@
 // Preserve the author's spelling. A shared unit may be distributed only across an explicit list.
 const number = String.raw`\d+(?:[.,]\d+)?`;
 const separator = String.raw`(?:\s*,\s+(?:(?:and|or)\s+)?|\s+(?:and|or)\s+|,\s*(?=\d+(?:\.\d+)?\s*,))`;
-const atom = String.raw`(?:micrograms?|milligrams?|microg|mug|[µμunmk]?g|IU|I\.U\.|пеллет[а-я]*|pellets?|мкг|мг|г|(?:micro|mu|[µμunmp])?M|(?:[µμunmp]|mu|micro)?mol|мкМ|мМ|нМ|мкмоль|ммоль)`;
+const atom = String.raw`(?:micrograms?|milligrams?|microg|mug|[µμunmk]?g|IU|I\.U\.|пеллет[а-я]*|pellets?|мкг|мг|г|(?:micro|mu|[µμunmp])?M|(?:[µμunmp]|mu|micro)?mol|мкМ|мМ|нМ|мкмоль|ммоль|(?:micro|mu|[µμu])?[lL])`;
 const denominator = String.raw`(?:\/\s*[\p{L}µμ]+(?:\(\d+\)|[²³0-9]+)?|(?:per\s+(?:kg|day|dose|ml|mL|litre|week)|(?:kg|g|mL|ml|L|day|d|h|кг|сут)\s*(?:\([-−]1\)|[-−]1|⁻¹)))`;
 const weight = String.raw`(?:b\.\s*w\.|BW\b|bw\b|body\s+(?:wt\.?|weight))`;
 const expression = new RegExp('(?<![\\p{L}\\d.,–−+/-])(?<numbers>'+number+'(?:'+separator+number+')*)\\s*(?<unit>'+atom+'(?:\\s*(?:'+weight+'|'+denominator+'))*)(?![\\p{L}\\d])','gu');
-const known = /^(?:(?:mg|g|micrograms?|milligrams?|microg|mug|[µμunmk]g|IU|I\.U\.|мкг|мг|г)(?:\/(?:kg|g|ml|mL|L|m2|m²|m\(2\)|кг|мл))?(?:\/(?:day|dose|week|сутки|сут|день))?|(?:micro|mu|[µμunmp])?M|(?:micro|mu|[µμunmp])?mol\/(?:L|l|mL)|мкМ|мМ|нМ|(?:мк|м)моль\/л|pellets?)$/u;
+const known = /^(?:(?:mg|g|micrograms?|milligrams?|microg|mug|[µμunmk]g|IU|I\.U\.|мкг|мг|г)(?:\/(?:kg|g|ml|mL|L|ul|µl|μl|m2|m²|m\(2\)|кг|мл|animal))?(?:\/(?:day|dose|week|сутки|сут|день))?|(?:micro|mu|[µμunmp])?M|(?:micro|mu|[µμunmp])?mol\/(?:L|l|mL)|мкМ|мМ|нМ|(?:мк|м)моль\/л|pellets?|(?:(?:micro|mu|[µμu])?[lL])(?:\/(?:mL|ml|L|l|kg|g|animal))?)$/u;
 export function readAmounts(text) {
   const found=[];
   for(const m of text.matchAll(expression)){

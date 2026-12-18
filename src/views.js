@@ -304,6 +304,21 @@ function evidenceDetails(evidence) {
     const endpoint=outcome.kind === 'radiation_ld50' ? ' ('+outcome.endpoint+')' : '';
     items.push('<dt>'+escapeHtml(label+endpoint+' · '+outcome.value+unit)+'</dt><dd><q>'+escapeHtml(outcome.quote)+'</q></dd>');
   }
+  for (const observation of evidence.tableObservations || []) {
+    const { origin, group } = observation;
+    const source = webUrl(origin.url);
+    if (!source || !origin.raw) continue;
+    const address = origin.pmcid + ' · ' + origin.tableId + ' · строка ' + origin.row + ', столбец ' + origin.column;
+    const headings = [...group.row.map(item => item.text), ...origin.headings].join(' · ');
+    const footnotes = (origin.notes || []).map(note => '<p>' + escapeHtml(note.text) + '</p>').join('');
+    items.push('<dt>' + escapeHtml(headings + (observation.unit ? ' · ' + observation.unit : '')) +
+      '</dt><dd><q>' + escapeHtml(origin.raw) + '</q> · <a href="' + escapeHtml(source.href) + '">' +
+      escapeHtml(address) + '</a>' + footnotes + '</dd>');
+  }
+  if (evidence.tableCondition?.exposure || evidence.tableCondition?.time) {
+    const context = [evidence.tableCondition.exposure, evidence.tableCondition.time].filter(Boolean).join(' · ');
+    items.push('<dt>Условия по таблице</dt><dd>' + escapeHtml(context) + '</dd>');
+  }
   const warnings=(evidence.review || []).map(r=>'<p role="note">'+escapeHtml(r.message)+' <q>'+escapeHtml(r.quote)+'</q></p>').join('');
   return warnings+(items.length ? '<details class="legacy-details"><summary>Цитаты по полям (' + items.length + ')</summary><dl>' + items.join('') + '</dl></details>' : '');
 }

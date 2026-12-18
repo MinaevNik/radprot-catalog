@@ -25,11 +25,13 @@ export function extractedEvidence(result) {
   if (!result.evidence) return null;
   return { reference:result.reference, condition:Object.fromEntries(conditionKeys.map(k => [k,clean(result[k])])),
     fields: result.evidence, ...(result.outcomes?.length ? {outcomes:result.outcomes} : {}),
-    ...(result.conditions?.length ? {conditions:result.conditions} : {}), ...(result.review?.length ? {review:result.review} : {}) };
+    ...(result.conditions?.length ? {conditions:result.conditions} : {}), ...(result.review?.length ? {review:result.review} : {}),
+    ...(result.tableObservations?.length ? {tableObservations:result.tableObservations, tableCondition:result.tableCondition} : {}) };
 }
 export function retainEvidence(bundle, values) {
   if (!bundle || clean(values.reference) !== bundle.reference ||
-      ((bundle.outcomes?.length || bundle.conditions?.length || bundle.review?.length) && clean(values.protector_dose)!==bundle.condition.protector_dose) ||
+      ((bundle.outcomes?.length || bundle.conditions?.length || bundle.review?.length || bundle.tableObservations?.length)
+        && clean(values.protector_dose)!==bundle.condition.protector_dose) ||
       conditionKeys.some(k => bundle.condition[k] && clean(values[k]) !== bundle.condition[k])) return null;
   const fields = {};
   for (const name of submissionFields) {

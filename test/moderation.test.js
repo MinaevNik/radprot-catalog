@@ -244,12 +244,18 @@ test('legacy data survives migrations and simultaneous approvals publish once', 
     assert.match(await get('/radioprotectors/'+id).then(r=>r.text()),/Цитаты по полям \(1\)/);
   });
   await t.test('independent group forms require an explicit submission and preserve only the selected observations', async () => {
+    const reference = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC99999999/';
     const rows=['15','30'].map((dose,i)=>{
       const notes=dose+' mg/kg before irradiation';
       const quote=notes+' had DRF '+(i ? '1.35' : '1.12');
-      return {...submission,notes,protector_dose:dose+' mg/kg',fid:null,
+      const raw = i ? '42.73 ± 2.64' : '16.89 ± 3.40';
+      return {...submission,reference,notes,protector_dose:dose+' mg/kg',fid:null,
         evidence:{notes:{value:notes,quote},protector_dose:{value:dose+' mg/kg',quote}},
-        outcomes:[{kind:'drf',unit:'1',endpoint:'DRF',value:i?'1.35':'1.12',quote,group:notes,sentence:1}]};
+        outcomes:[{kind:'drf',unit:'1',endpoint:'DRF',value:i?'1.35':'1.12',quote,group:notes,sentence:1}],
+        tableCondition:{group:notes,exposure:'2 Gy',time:''},
+        tableObservations:[{value:raw.split(' ')[0],unit:'%',
+          group:{row:[{row:i+2,column:1,text:notes}],column:[{row:1,column:2,text:'Survival (%)'}]},
+          origin:{raw,pmcid:'PMC99999999',tableId:'T1',url:reference+'#T1',row:i+2,column:2,headings:['Survival (%)']}}]};
     });
     const chooser=createApp({database:db,enabled:()=>true,extract:async()=>rows}).listen(0,'127.0.0.1');
     await once(chooser,'listening');
@@ -258,7 +264,7 @@ test('legacy data survives migrations and simultaneous approvals publish once', 
     const origin='http://127.0.0.1:'+chooser.address().port;
     try {
       const response=await fetch(origin+'/submit/from-url',{method:'POST',headers:{origin},
-        body:new URLSearchParams({publication_url:submission.reference,notes:'Ручное замечание'})});
+        body:new URLSearchParams({publication_url:reference,notes:'Ручное замечание'})});
       assert.equal(response.status,200);
       const list=await response.text();
       assert.match(list,/Ручное замечание/);
@@ -270,19 +276,25 @@ test('legacy data survives migrations and simultaneous approvals publish once', 
         const html=await part.text();
         assert.match(html,new RegExp(rows[i].outcomes[0].value));
         assert.ok(!html.includes(rows[1-i].outcomes[0].value));
+        assert.ok(html.includes(rows[i].tableObservations[0].origin.raw));
+        assert.ok(!html.includes(rows[1-i].tableObservations[0].origin.raw));
+        assert.ok(html.includes(reference+'#T1'));
         assert.ok(!html.includes('Ручное замечание'));
       }
       assert.equal((await post('/submit/draft',{evidence_token:'altered'})).status,400);
       assert.equal(await count(),before);
-      const selected={...submission,notes:rows[1].notes,protector_dose:rows[1].protector_dose,fid:'',evidence_token:tokens[1]};
+      const selected={...submission,reference,notes:rows[1].notes,protector_dose:rows[1].protector_dose,fid:'',evidence_token:tokens[1]};
       assert.equal((await post('/submit',selected)).status,303);
       const stored=(await db.query('SELECT * FROM experiment_requests ORDER BY id DESC LIMIT 1')).rows[0];
       assert.equal(stored.status,'PENDING');
       assert.deepEqual(stored.extraction_evidence.outcomes,rows[1].outcomes);
+      assert.deepEqual(stored.extraction_evidence.tableObservations,rows[1].tableObservations);
       assert.equal(await count(),before+1);
       assert.equal((await post('/admin/submissions/'+stored.id+'/approve',{...selected,csrf,revision:'1'},cookie)).status,303);
       const experiment=(await db.query('SELECT id FROM experiments WHERE request_id=$1',[stored.id])).rows[0];
-      assert.match(await get('/radioprotectors/'+experiment.id).then(r=>r.text()),/DRF · 1.35/);
+      const published = await get('/radioprotectors/'+experiment.id).then(r=>r.text());
+      assert.match(published,/DRF · 1.35/);
+      assert.ok(published.includes(reference+'#T1'));
     } finally {await new Promise(resolve=>chooser.close(resolve));}
   });
   assert.equal((await post('/admin/logout', { csrf }, cookie)).status, 303);

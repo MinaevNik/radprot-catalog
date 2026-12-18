@@ -4,6 +4,10 @@ import { publicationGroups, scalarResults } from './experiment-groups.js';
 import { confirmedDose } from './dose-notation.js';
 import { explicitTreatmentArms, reconcileArms, sourceSentences } from './treatment-arms.js';
 import { publicationId, publicationText, SourceError } from './publication-source.js';
+import { prosePackets } from './jats-document.js';
+import { mergeFulltextDrafts, tableDrafts, tablePlanFields, tableQuery } from './table-extraction.js';
+import { armExtractionPrompt, armRepetitionRetryPrompt, armRetryPrompt, armFields, groundedArms } from './multi-arm.js';
+import { parseArmResponse } from './arm-normalize.js';
 export { SourceError } from './publication-source.js';
 
 dotenv.config();
@@ -94,22 +98,23 @@ export function parseStructured(textResponse, fields) {
   return parsed;
 }
 
-async function generate(prompt, fields) {
+async function requestOllama(prompt, fields, { table = false, deadline, numPredict } = {}) {
   const base = process.env.OLLAMA_BASE_URL || 'http://localhost:11434';
   const model = process.env.OLLAMA_MODEL || 'llama3.2:latest';
   const numCtx = Number(process.env.OLLAMA_NUM_CTX);
   const think = process.env.OLLAMA_THINK;
+  const limit = timeout('OLLAMA_TIMEOUT_MS', 120000);
   const response = await fetch(new URL('/api/generate', base), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    signal: timeout('OLLAMA_TIMEOUT_MS', 120000),
+    signal: deadline ? AbortSignal.any([limit, deadline]) : limit,
     body: JSON.stringify({
       model, prompt, stream: false,
       format: { type: 'object', properties: fields, required: Object.keys(fields), additionalProperties: false },
-      ...(['true', 'false'].includes(think) ? { think: think === 'true' } : {}),
+      ...(table ? { think: false } : ['true', 'false'].includes(think) ? { think: think === 'true' } : {}),
       options: {
         temperature: 0,
-        num_predict: 1400,
+        num_predict: numPredict ?? (table ? 850 : 1400),
         num_ctx: Number.isInteger(numCtx) && numCtx >= 2048 && numCtx <= 65536 ? numCtx : 8192,
       },
     }),
@@ -118,9 +123,47 @@ async function generate(prompt, fields) {
     await response.body?.cancel();
     throw new Error('Ollama вернула HTTP ' + response.status);
   }
-  const payload = JSON.parse(await readBody(response, 524288, () => new Error('Ответ Ollama превышает допустимый объём.')));
-  if (payload.done_reason === 'length') throw new Error('Ответ Ollama обрезан.');
-  return { parsed: parseStructured(payload.response, fields), model: payload.model || model };
+  const payload = JSON.parse(await readBody(response, 1048576, () => new Error('Ответ Ollama превышает допустимый объём.')));
+  return { text: payload.response, doneReason: payload.done_reason, model: payload.model || model };
+}
+
+async function generate(prompt, fields, options = {}) {
+  const result = await requestOllama(prompt, fields, options);
+  if (result.doneReason === 'length') throw new Error('Ответ Ollama обрезан.');
+  return { parsed: parseStructured(result.text, fields), model: result.model };
+}
+
+function armFingerprint(arm) {
+  return JSON.stringify([arm.agents, arm.dose, arm.organism, arm.radiation, arm.timing, arm.frequency, arm.context, arm.result]);
+}
+
+function countUniqueArms(arms) {
+  return new Set(arms.map(armFingerprint)).size;
+}
+
+function looksRepetitive(arms) {
+  return arms.length >= 4 && countUniqueArms(arms) * 2 <= arms.length;
+}
+
+async function extractArms(reference, source, sentences, deadline) {
+  const configured = Number(process.env.OLLAMA_ARM_NUM_PREDICT);
+  const numPredict = Number.isSafeInteger(configured) && configured > 0 && configured <= 16384 ? configured : 2400;
+  const result = await requestOllama(armExtractionPrompt(source), armFields, { deadline, numPredict });
+  let parsed = parseArmResponse(result.text, result.doneReason);
+  if (!parsed.arms.length && !parsed.truncated) {
+    // A few qualitative abstracts make the model return an empty list; retry once with an explicit reminder.
+    const retry = await requestOllama(armRetryPrompt(source), armFields, { deadline, numPredict });
+    parsed = parseArmResponse(retry.text, retry.doneReason);
+  }
+  if (parsed.truncated && looksRepetitive(parsed.arms)) {
+    // Degenerate repetition can exhaust the token budget before distinct arms are emitted.
+    const retry = await requestOllama(armRepetitionRetryPrompt(source), armFields, { deadline, numPredict });
+    const retried = parseArmResponse(retry.text, retry.doneReason);
+    if (retried.arms.length && (!retried.truncated || countUniqueArms(retried.arms) >= countUniqueArms(parsed.arms))) {
+      parsed = retried;
+    }
+  }
+  return groundedArms(parsed.arms, sentences, reference, { truncated: parsed.truncated });
 }
 
 export function groundedQuotes(quotes, source) {
@@ -159,8 +202,83 @@ export async function reviewSubmission(submission) {
 
 export async function extractSubmissionFromUrl(reference, { multiple = false } = {}) {
   if (!aiEnabled()) throw new SourceError('AI-автозаполнение отключено.');
-  const source = await loadSourceText(reference);
+  const source = await publicationText(reference, fetch, readBody,
+    () => timeout('SOURCE_FETCH_TIMEOUT_MS', 12000), { structured: multiple });
+  if (typeof source !== 'string') return extractFulltext(reference, source);
+  return extractProse(reference, source, multiple);
+}
+
+export async function extractFulltext(reference, document) {
+  const prose = [];
+  const tables = [];
+  const diagnostics = { tables: [], prose: [] };
+  const deadline = AbortSignal.timeout(150000);
+  // Use entire bounded packets with section headings. Longer articles may need multiple requests.
+  const packets = [];
+  let packet = '';
+  for (const section of prosePackets(document)) {
+    if (packet && packet.length + section.length > 5600) {
+      packets.push(packet);
+      packet = '';
+    }
+    packet = [packet, section].filter(Boolean).join('\n');
+  }
+  if (packet) packets.push(packet);
+  // The same limits apply to all articles. Anything deferred is disclosed with the returned drafts.
+  for (const table of document.tables) {
+    const query = !deadline.aborted && table.cells?.length && tableQuery(document, table);
+    if (!query || diagnostics.tables.filter(item => item.called).length >= 12) {
+      diagnostics.tables.push({ id: table.id, called: false });
+      continue;
+    }
+    const start = performance.now();
+    try {
+      const { parsed } = await generate(query.prompt, tablePlanFields, { table: true, deadline });
+      const rows = tableDrafts(reference, table, parsed, query.contexts);
+      tables.push(...rows);
+      diagnostics.tables.push({ id: table.id, called: true, elapsedMs: performance.now() - start, plan: parsed });
+    } catch (error) {
+      diagnostics.tables.push({ id: table.id, called: true, elapsedMs: performance.now() - start, error: error.message });
+    }
+  }
+  for (const [index, excerpt] of packets.entries()) {
+    if (index >= 10 || deadline.aborted) {
+      diagnostics.prose.push({ index, deferred: true });
+      continue;
+    }
+    const start = performance.now();
+    try {
+      prose.push(...await extractProse(reference, excerpt, true, deadline));
+      diagnostics.prose.push({ index, elapsedMs: performance.now() - start });
+    } catch (error) {
+      diagnostics.prose.push({ index, elapsedMs: performance.now() - start, error: error.message });
+    }
+  }
+  const drafts = mergeFulltextDrafts(prose, tables);
+  const skipped = diagnostics.tables.filter(item => !item.called || item.error).length;
+  const deferred = diagnostics.prose.filter(item => item.deferred).length;
+  const failedProse = diagnostics.prose.filter(item => item.error).length;
+  if (!drafts.length) throw new SourceError('Подтверждённые условия не выделены. Проверьте разделы и таблицы публикации вручную.');
+  if (skipped || deferred || failedProse) {
+    for (const draft of drafts) {
+      draft.review = [...(draft.review || []), { message: 'Часть полного текста требует сверки: таблиц без обработки — ' +
+        skipped + ', текстовых блоков без черновиков — ' + (deferred + failedProse) + '.', quote: '' }];
+    }
+  }
+  Object.defineProperty(drafts, 'fulltextDiagnostics', { value: diagnostics });
+  return drafts;
+}
+
+async function extractProse(reference, source, multiple, deadline) {
   const sentences = sourceSentences(source);
+  if (multiple) {
+    try {
+      const rows = await extractArms(reference, source, sentences, deadline);
+      if (rows.length) return rows;
+    } catch {
+      // The original single-arm schema remains the fallback for incompatible or unusable model replies.
+    }
+  }
   const candidates = sentences.flatMap((s,i) => isSingleCondition(s) && /\d\s*(?:mg|µg|μg)\s*(?:\/\s*kg|kg\b)/i.test(s) ? [i+1] : []);
   const numbered = sentences.map((s,i) => '['+(i+1)+'] '+s).join('\n');
   const prompt = [
@@ -179,7 +297,7 @@ export async function extractSubmissionFromUrl(reference, { multiple = false } =
   const fields = {...extractionFields, condition:{enum:[0,...allowed]}};
   if (multiple) fields.agents = {type:'array',maxItems:12,items:text(160)};
   const instruction = 'In agents list every distinct administered protective substance by its exact name in this article. Include individual components of combinations separately. Exclude controls, radiation, assays and biomarkers. The remaining fields describe just one arm.\n';
-  const { parsed } = await generate((multiple ? instruction : '')+prompt, fields);
+  const { parsed } = await generate((multiple ? instruction : '')+prompt, fields, { deadline });
   if (!multiple) return groundedSubmission(parsed,sentences,reference);
   const names = [...new Set([...parsed.agents, parsed.substance_name])];
   const explicit = explicitTreatmentArms(reference,sentences,names);
@@ -225,7 +343,7 @@ export function groundedSubmission(parsed, sentences, reference) {
     let setting = '';
     for (let i = parsed.condition-1; i >= Math.max(0,parsed.condition-5); i--) {
       const s = sentences[i] || '';
-      if (/^(?:ABSTRACT|METHODS|RESULTS)$/.test(s)) break;
+      if (/^(?:ABSTRACT|METHODS|RESULTS|DISCUSSION|OTHER)$/.test(s)) break;
       if (culture.test(s)) { setting = 'cells'; break; }
       if (animal.test(s)) { setting = 'in vivo'; break; }
     }

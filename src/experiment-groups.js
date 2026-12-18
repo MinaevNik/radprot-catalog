@@ -10,7 +10,7 @@ const metrics = {
   drug_ld50: {label:'LD₅₀ вещества',unit:'mg/kg',field:'ld50_mgkg',re:/\b(LD\s*\(?50\)?|LD₅₀|median lethal dose)\s*(?:of|was|is|=|:)?\s*(\d+(?:[.,]\d+)?)\s*(mg\/kg|mg kg(?:\([-−]1\)|[-−]1))/i},
   radiation_ld50: {label:'Летальная доза облучения',unit:'Gy',re:/\b(LD\s*\(?50(?:\/\d+)?\)?|median lethal dose)\s*(?:of|was|is|=|:)?\s*(\d+(?:\.\d+)?)\s*(Gy|cGy|mGy)\b/i},
 };
-export const outcomeLabel = type => metrics[type]?.label || '';
+export const outcomeLabel = type => metrics[type]?.label || ({ drf50: 'DRF50' })[type] || '';
 
 export function scalarResults(text) {
   const results = [];

@@ -1,5 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { jatsPassages } from './jats.js';
+import { parseJatsDocument } from './jats-document.js';
 import { webUrl } from './submissions.js';
 
 export class SourceError extends Error {}
@@ -72,7 +73,7 @@ function usable(text) {
   return prefix.slice(0,end+1).trim();
 }
 
-export async function publicationText(reference, fetcher, readBody, makeSignal) {
+export async function publicationText(reference, fetcher, readBody, makeSignal, { structured = false } = {}) {
   const article = publicationId(reference);
   if (!article) throw new SourceError('Укажите ссылку на конкретную статью PubMed или PMC с PMID или PMCID.');
   const {id, kind} = article;
@@ -89,7 +90,10 @@ export async function publicationText(reference, fetcher, readBody, makeSignal) 
     }
     const url = new URL('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi');
     url.search = new URLSearchParams({db:'pmc',id:id.slice(3),retmode:'xml',tool:'RadProtCatalog'});
-    const primary = usable(jatsPassages(await request(url,fetcher,'application/xml',readBody,makeSignal()),id));
+    const xml = await request(url, fetcher, 'application/xml', readBody, makeSignal());
+    const document = structured ? parseJatsDocument(xml, id) : null;
+    if (document?.hasBody && (document.sections.length || document.tables.length)) return document;
+    const primary = usable(jatsPassages(xml,id));
     if (/^(?:METHODS|RESULTS)$/m.test(primary)) return primary;
     ncbiAbstract = primary;
   } catch (error) { firstFailure = error; }
@@ -97,7 +101,10 @@ export async function publicationText(reference, fetcher, readBody, makeSignal) 
   if (kind === 'PMCID') {
     try {
       const fullText = new URL('https://www.ebi.ac.uk/europepmc/webservices/rest/'+id+'/fullTextXML');
-      return usable(jatsPassages(await request(fullText,fetcher,'application/xml',readBody,makeSignal()),id));
+      const xml = await request(fullText, fetcher, 'application/xml', readBody, makeSignal());
+      const document = structured ? parseJatsDocument(xml, id) : null;
+      if (document?.hasBody && (document.sections.length || document.tables.length)) return document;
+      return usable(jatsPassages(xml,id));
     } catch (error) {
       if (ncbiAbstract) return ncbiAbstract;
       firstFailure = new SourceError(firstFailure.message+'; Europe PMC (полный текст): '+error.message);
